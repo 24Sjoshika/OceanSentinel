@@ -121,13 +121,10 @@
     oklch(0.22 0.045 232) 55%,
     oklch(0.26 0.05 214) 100%
   );
-  --gradient-tide: linear-gradient(
-    100deg,
-    oklch(0.72 0.115 184) 0%,
-    oklch(0.66 0.11 220) 100%
-  );
+  --gradient-tide: linear-gradient(100deg, oklch(0.72 0.115 184) 0%, oklch(0.66 0.11 220) 100%);
   --shadow-depth: 0 18px 45px -22px oklch(0.08 0.03 238 / 0.85);
-  --shadow-glow: 0 0 0 1px oklch(0.72 0.115 184 / 0.25), 0 12px 40px -18px oklch(0.72 0.115 184 / 0.4);
+  --shadow-glow:
+    0 0 0 1px oklch(0.72 0.115 184 / 0.25), 0 12px 40px -18px oklch(0.72 0.115 184 / 0.4);
 }
 
 @layer base {

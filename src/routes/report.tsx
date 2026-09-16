@@ -93,8 +93,8 @@ function ReportPage() {
     <div className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="text-3xl font-bold">Report an ocean hazard</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Tell us what you are seeing. Reports are stored with their exact location so incidents can be
-        monitored along the coast.
+        Tell us what you are seeing. Reports are stored with their exact location so incidents can
+        be monitored along the coast.
       </p>
 
       {created && (
@@ -168,7 +168,11 @@ function ReportPage() {
           onClick={fillCurrentLocation}
           className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm transition-colors hover:bg-secondary"
         >
-          {locating ? <Loader2 className="size-4 animate-spin" /> : <Crosshair className="size-4" />}
+          {locating ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Crosshair className="size-4" />
+          )}
           Use current location
         </button>
 

@@ -57,9 +57,9 @@ function AboutPage() {
       <h1 className="text-3xl font-bold">About OceanSentinel</h1>
       <p className="mt-3 text-sm text-muted-foreground">
         OceanSentinel is a college mini-project prototype for multisource ocean-hazard detection and
-        monitoring. The long-term design combines citizen reports, social-media posts and photographs,
-        runs them through analysis, fuses related observations into single incidents, and presents
-        severity and confidence on a geographic monitoring view.
+        monitoring. The long-term design combines citizen reports, social-media posts and
+        photographs, runs them through analysis, fuses related observations into single incidents,
+        and presents severity and confidence on a geographic monitoring view.
       </p>
 
       <pre className="panel mt-6 overflow-x-auto p-5 text-xs leading-relaxed text-muted-foreground">

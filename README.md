@@ -26,18 +26,18 @@ same database, because the hosting environment runs a JavaScript server runtime.
 
 `public.reports`
 
-| Column        | Type                     | Notes                              |
-| ------------- | ------------------------ | ---------------------------------- |
-| `id`          | bigserial                | Report ID shown in the UI          |
-| `description` | text                     | Complaint text                     |
-| `language`    | text                     | `en`, `hi`, `kn`, `te`, `ta`, …    |
-| `latitude`    | double precision         |                                    |
-| `longitude`   | double precision         |                                    |
-| `geom`        | geography(Point, 4326)   | Filled by trigger from lat/lng     |
-| `image_path`  | text (nullable)          | Object-storage reference           |
-| `status`      | text                     | `pending` / `verified` / `resolved`|
-| `reported_at` | timestamptz              | Incident report time               |
-| `created_at`  | timestamptz              | Row creation time                  |
+| Column        | Type                   | Notes                               |
+| ------------- | ---------------------- | ----------------------------------- |
+| `id`          | bigserial              | Report ID shown in the UI           |
+| `description` | text                   | Complaint text                      |
+| `language`    | text                   | `en`, `hi`, `kn`, `te`, `ta`, …     |
+| `latitude`    | double precision       |                                     |
+| `longitude`   | double precision       |                                     |
+| `geom`        | geography(Point, 4326) | Filled by trigger from lat/lng      |
+| `image_path`  | text (nullable)        | Object-storage reference            |
+| `status`      | text                   | `pending` / `verified` / `resolved` |
+| `reported_at` | timestamptz            | Incident report time                |
+| `created_at`  | timestamptz            | Row creation time                   |
 
 Extensible on purpose: later phases add `severity`, `image_label`, `embedding`,
 `incident_id`, `confidence` and social-media evidence tables without touching the

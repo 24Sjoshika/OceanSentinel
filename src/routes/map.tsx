@@ -42,8 +42,8 @@ function MapPage() {
     <div className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="text-3xl font-bold">Incident map</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        {data ? `${data.length} reported locations` : "Loading reported locations…"} — click a marker
-        for the report details.
+        {data ? `${data.length} reported locations` : "Loading reported locations…"} — click a
+        marker for the report details.
       </p>
 
       {isError && (

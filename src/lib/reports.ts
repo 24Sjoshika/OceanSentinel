@@ -136,7 +136,9 @@ export async function createReport(input: NewReport): Promise<Report> {
 export async function fetchReports(): Promise<Report[]> {
   const { data, error } = await supabase
     .from("reports")
-    .select("id, description, language, latitude, longitude, image_path, status, reported_at, created_at")
+    .select(
+      "id, description, language, latitude, longitude, image_path, status, reported_at, created_at",
+    )
     .order("reported_at", { ascending: false })
     .limit(500);
 
