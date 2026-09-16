@@ -3,8 +3,8 @@ import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
 import { formatCoords, languageLabel, type Report } from "@/lib/reports";
 
 export default function HazardMap({ reports }: { reports: Report[] }) {
-  const center: [number, number] =
-    reports.length > 0 ? [reports[0].latitude, reports[0].longitude] : [13.0827, 80.2707];
+  const first = reports[0];
+  const center: [number, number] = first ? [first.latitude, first.longitude] : [13.0827, 80.2707];
 
   return (
     <div className="map-shell h-[70vh] min-h-[420px] w-full overflow-hidden rounded-xl border border-border">
