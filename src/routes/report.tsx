@@ -3,7 +3,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Crosshair, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
-import { LANGUAGES, createReport, validateReport, type Report } from "@/lib/reports";
+import {
+  LANGUAGES,
+  createReport,
+  validateReport,
+  type FieldErrors,
+  type Report,
+} from "@/lib/reports";
 
 export const Route = createFileRoute("/report")({
   head: () => ({
@@ -31,7 +37,7 @@ function ReportPage() {
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
   const [image, setImage] = useState<File | null>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [locating, setLocating] = useState(false);
   const [created, setCreated] = useState<Report | null>(null);
 
@@ -201,7 +207,7 @@ function Field({
   children,
 }: {
   label: string;
-  error?: string;
+  error?: string | undefined;
   children: React.ReactNode;
 }) {
   return (
