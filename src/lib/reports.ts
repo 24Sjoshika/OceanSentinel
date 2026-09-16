@@ -49,6 +49,14 @@ export function formatCoords(lat: number, lng: number) {
   return `${lat.toFixed(4)}°, ${lng.toFixed(4)}°`;
 }
 
+export type FieldErrors = {
+  description?: string;
+  language?: string;
+  latitude?: string;
+  longitude?: string;
+  image?: string;
+};
+
 export function validateReport(input: {
   description: string;
   language: string;
@@ -56,7 +64,7 @@ export function validateReport(input: {
   longitude: string;
   image: File | null;
 }) {
-  const errors: Record<string, string> = {};
+  const errors: FieldErrors = {};
 
   if (input.description.trim().length < 10) {
     errors.description = "Please describe the hazard in at least 10 characters.";
