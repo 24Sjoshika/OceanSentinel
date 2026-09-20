@@ -14,13 +14,73 @@ export type Database = {
   }
   public: {
     Tables: {
+      incidents: {
+        Row: {
+          confidence: number
+          created_at: string
+          evidence: Json
+          first_reported_at: string
+          geom: unknown
+          hazard_type: string
+          id: number
+          last_reported_at: string
+          latitude: number
+          longitude: number
+          report_count: number
+          severity: string
+          severity_score: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          confidence?: number
+          created_at?: string
+          evidence?: Json
+          first_reported_at?: string
+          geom?: unknown
+          hazard_type?: string
+          id?: number
+          last_reported_at?: string
+          latitude: number
+          longitude: number
+          report_count?: number
+          severity?: string
+          severity_score?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          confidence?: number
+          created_at?: string
+          evidence?: Json
+          first_reported_at?: string
+          geom?: unknown
+          hazard_type?: string
+          id?: number
+          last_reported_at?: string
+          latitude?: number
+          longitude?: number
+          report_count?: number
+          severity?: string
+          severity_score?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       reports: {
         Row: {
+          analyzed_at: string | null
           created_at: string
           description: string
+          embedding: string | null
+          embedding_model: string | null
           geom: unknown
+          hazard_type: string | null
           id: number
           image_path: string | null
+          incident_id: number | null
+          is_demo: boolean
           language: string
           latitude: number
           longitude: number
@@ -28,11 +88,17 @@ export type Database = {
           status: string
         }
         Insert: {
+          analyzed_at?: string | null
           created_at?: string
           description: string
+          embedding?: string | null
+          embedding_model?: string | null
           geom?: unknown
+          hazard_type?: string | null
           id?: number
           image_path?: string | null
+          incident_id?: number | null
+          is_demo?: boolean
           language?: string
           latitude: number
           longitude: number
@@ -40,18 +106,32 @@ export type Database = {
           status?: string
         }
         Update: {
+          analyzed_at?: string | null
           created_at?: string
           description?: string
+          embedding?: string | null
+          embedding_model?: string | null
           geom?: unknown
+          hazard_type?: string | null
           id?: number
           image_path?: string | null
+          incident_id?: number | null
+          is_demo?: boolean
           language?: string
           latitude?: number
           longitude?: number
           reported_at?: string
           status?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "reports_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
