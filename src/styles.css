@@ -158,6 +158,19 @@
   backdrop-filter: blur(6px);
 }
 
+/* Compact status / severity pill used across incident views. */
+@utility badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: calc(infinity * 1px);
+  padding: 0.125rem 0.625rem;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+
+
 @utility tide-text {
   background-image: var(--gradient-tide);
   background-clip: text;
