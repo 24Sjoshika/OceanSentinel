@@ -31,7 +31,12 @@ export type Report = {
   status: string;
   reported_at: string;
   created_at: string;
+  /** Phase 2: set once analysis associates the report with an incident. */
+  incident_id?: number | null;
+  hazard_type?: string | null;
+  is_demo?: boolean;
 };
+
 
 export type NewReport = {
   description: string;
@@ -137,8 +142,9 @@ export async function fetchReports(): Promise<Report[]> {
   const { data, error } = await supabase
     .from("reports")
     .select(
-      "id, description, language, latitude, longitude, image_path, status, reported_at, created_at",
+      "id, description, language, latitude, longitude, image_path, status, reported_at, created_at, incident_id, hazard_type, is_demo",
     )
+
     .order("reported_at", { ascending: false })
     .limit(500);
 

@@ -30,25 +30,27 @@ const PHASES = [
     ],
   },
   {
-    phase: "Phase 2 — next",
+    phase: "Phase 2 — done",
     items: [
-      "Language-independent meaning comparison between complaints",
-      "Detection of repeated or related complaints",
-      "Grouping reports into incidents by time and location",
+      "Language-independent meaning comparison between complaints (multilingual embeddings)",
+      "Grouping related reports into incidents by meaning, time and location",
+      "Explainable confidence score with an evidence checklist",
+      "Incident status evolution and five-minute report-growth tracking",
+      "Incident markers on the GIS map with severity and confidence",
     ],
   },
   {
-    phase: "Phase 3",
-    items: ["Severity analysis of complaint text", "Automatic classification of uploaded photos"],
+    phase: "Phase 3 — next",
+    items: [
+      "Automatic classification of uploaded photos",
+      "Photo evidence folded into severity and confidence",
+    ],
   },
   {
     phase: "Phase 4",
-    items: [
-      "Social-media signal analysis",
-      "Explainable incident confidence scoring",
-      "Monitoring of report growth every five minutes",
-    ],
+    items: ["Social-media signal analysis", "Multisource corroboration of incidents"],
   },
+
 ];
 
 function AboutPage() {
