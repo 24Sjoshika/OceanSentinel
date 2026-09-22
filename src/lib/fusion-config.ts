@@ -18,14 +18,20 @@ export const FUSION = {
   /** Hard gates — two reports are never linked if any of these fail. */
   maxDistanceKm: 5,
   maxTimeGapMinutes: 180,
-  minRawCosine: 0.62,
+  /**
+   * Measured on the demo set with this model: reports describing the same event
+   * score >= 0.89 raw cosine, while nearby reports about a *different* hazard
+   * peak at 0.81. The gate sits between those two bands.
+   */
+  minRawCosine: 0.85,
 
   /**
    * Raw cosine similarity of this model is compressed into a high band, so it
    * is rescaled to a readable 0–1 semantic score between these anchors.
    */
-  cosineFloor: 0.45,
-  cosineCeiling: 0.85,
+  cosineFloor: 0.8,
+  cosineCeiling: 0.95,
+
 
   /** Weights of the three relatedness factors (must sum to 1). */
   weights: { semantic: 0.5, location: 0.3, time: 0.2 },
