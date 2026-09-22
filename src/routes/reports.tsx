@@ -154,6 +154,23 @@ function ReportCard({ report }: { report: Report }) {
             <dt className="inline">Reported: </dt>
             <dd className="inline">{new Date(report.reported_at).toLocaleString()}</dd>
           </div>
+          <div className="col-span-2">
+            <dt className="inline">Incident: </dt>
+            <dd className="inline">
+              {report.incident_id ? (
+                <Link
+                  to="/incidents/$id"
+                  params={{ id: String(report.incident_id) }}
+                  className="text-primary hover:underline"
+                >
+                  INC-{report.incident_id}
+                </Link>
+              ) : (
+                "not grouped yet"
+              )}
+            </dd>
+          </div>
+
         </dl>
       </div>
     </article>
