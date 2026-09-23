@@ -9,9 +9,7 @@ export function IncidentBadges({
 }) {
   return (
     <span className="inline-flex flex-wrap gap-1.5">
-      {severity ? (
-        <span className={`badge ${severityTone(severity)}`}>{severity}</span>
-      ) : null}
+      {severity ? <span className={`badge ${severityTone(severity)}`}>{severity}</span> : null}
       {status ? <span className={`badge ${statusTone(status)}`}>{status}</span> : null}
     </span>
   );

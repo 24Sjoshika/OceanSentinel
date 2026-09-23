@@ -100,7 +100,6 @@ function Home() {
           languages — are now grouped into incidents with severity, an explainable confidence score
           and five-minute growth tracking. Photo analysis and social-media signals arrive in later
           phases.
-
         </p>
       </section>
     </div>

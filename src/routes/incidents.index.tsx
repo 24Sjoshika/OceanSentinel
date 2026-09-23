@@ -55,8 +55,8 @@ function IncidentsPage() {
         <div>
           <h1 className="text-3xl font-bold">Incidents</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Several citizen reports can describe one real-world event. Reports are grouped when their
-            meaning, time and location agree — a report always stays readable on its own.
+            Several citizen reports can describe one real-world event. Reports are grouped when
+            their meaning, time and location agree — a report always stays readable on its own.
           </p>
         </div>
         <button

@@ -39,7 +39,8 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
     }),
   });
 
-  if (response.status === 429) throw new Error("AI rate limit reached — try the analysis again shortly.");
+  if (response.status === 429)
+    throw new Error("AI rate limit reached — try the analysis again shortly.");
   if (response.status === 402) throw new Error("AI credits exhausted for this workspace.");
   if (!response.ok) {
     throw new Error(`Embedding request failed (${response.status}): ${await response.text()}`);
@@ -63,8 +64,7 @@ const HAZARD_DESCRIPTORS: Record<HazardType, string> = {
     "An oil spill: oily, greasy, black or dark brown substance, fuel film or oil slick floating on the sea water.",
   plastic_pollution:
     "Plastic and garbage pollution: plastic bottles, bags, packaging, nets and solid waste floating in the sea or piled on the beach.",
-  high_waves:
-    "Dangerously high waves, strong swell surge and rough sea crossing the shoreline.",
+  high_waves: "Dangerously high waves, strong swell surge and rough sea crossing the shoreline.",
   coastal_flooding:
     "Sea water flooding coastal roads, houses and low-lying land; inundation of the coastal area.",
   dead_marine_life:

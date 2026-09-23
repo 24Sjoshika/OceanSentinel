@@ -32,7 +32,6 @@ export const FUSION = {
   cosineFloor: 0.8,
   cosineCeiling: 0.95,
 
-
   /** Weights of the three relatedness factors (must sum to 1). */
   weights: { semantic: 0.5, location: 0.3, time: 0.2 },
 

@@ -50,7 +50,6 @@ const PHASES = [
     phase: "Phase 4",
     items: ["Social-media signal analysis", "Multisource corroboration of incidents"],
   },
-
 ];
 
 function AboutPage() {

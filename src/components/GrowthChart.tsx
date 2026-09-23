@@ -34,7 +34,9 @@ export function GrowthChart({ reportedAt }: { reportedAt: string[] }) {
             <span className="text-[11px] text-muted-foreground">{bucket.count || ""}</span>
             <div
               className="w-full rounded-t bg-primary/70"
-              style={{ height: `${Math.max(bucket.count === 0 ? 2 : 8, (bucket.count / max) * 100)}%` }}
+              style={{
+                height: `${Math.max(bucket.count === 0 ? 2 : 8, (bucket.count / max) * 100)}%`,
+              }}
               title={`${bucket.label} — ${bucket.count} report(s)`}
             />
             <span className="w-full truncate text-center text-[10px] text-muted-foreground">
