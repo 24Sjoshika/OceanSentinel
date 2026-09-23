@@ -170,7 +170,6 @@ function ReportCard({ report }: { report: Report }) {
               )}
             </dd>
           </div>
-
         </dl>
       </div>
     </article>

@@ -21,7 +21,8 @@ export const Route = createFileRoute("/incidents/$id")({
       { property: "og:title", content: `Incident INC-${params.id} | OceanSentinel` },
       {
         property: "og:description",
-        content: "Associated reports, confidence evidence and report-growth trend for this incident.",
+        content:
+          "Associated reports, confidence evidence and report-growth trend for this incident.",
       },
     ],
   }),
@@ -59,8 +60,8 @@ function IncidentDetail() {
     return (
       <div className="mx-auto max-w-5xl px-4 py-10">
         <div className="panel p-6 text-sm text-muted-foreground">
-          Incident INC-{id} no longer exists. Analysis rebuilds incidents, so the identifier may have
-          changed —{" "}
+          Incident INC-{id} no longer exists. Analysis rebuilds incidents, so the identifier may
+          have changed —{" "}
           <Link to="/incidents" className="text-primary hover:underline">
             back to all incidents
           </Link>
@@ -101,8 +102,14 @@ function IncidentDetail() {
             value={`${incident.severity} (${percent(incident.severity_score)})`}
           />
           <Info label="Confidence" value={percent(incident.confidence)} />
-          <Info label="First reported" value={new Date(incident.first_reported_at).toLocaleString()} />
-          <Info label="Latest report" value={new Date(incident.last_reported_at).toLocaleString()} />
+          <Info
+            label="First reported"
+            value={new Date(incident.first_reported_at).toLocaleString()}
+          />
+          <Info
+            label="Latest report"
+            value={new Date(incident.last_reported_at).toLocaleString()}
+          />
           <Info
             label="Time range"
             value={formatMinutes(
@@ -127,25 +134,19 @@ function IncidentDetail() {
         <h2 className="font-display text-lg font-semibold">Why these reports were grouped</h2>
         <p className="mt-3 text-sm">{evidence.grouping_reason}</p>
         <dl className="mt-4 grid gap-4 sm:grid-cols-3">
-          <Info
-            label="Mean semantic similarity"
-            value={percent(evidence.semantic_mean)}
-          />
+          <Info label="Mean semantic similarity" value={percent(evidence.semantic_mean)} />
           <Info
             label="Widest separation"
             value={`${(evidence.max_distance_km ?? 0).toFixed(2)} km`}
           />
-          <Info
-            label="Widest time gap"
-            value={formatMinutes(evidence.max_minutes_apart ?? 0)}
-          />
+          <Info label="Widest time gap" value={formatMinutes(evidence.max_minutes_apart ?? 0)} />
         </dl>
         <p className="mt-4 text-xs text-muted-foreground">
-          Rules applied: distance ≤ {FUSION.maxDistanceKm} km, time gap ≤{" "}
-          {FUSION.maxTimeGapMinutes} minutes, raw cosine ≥ {FUSION.minRawCosine}, then a weighted
-          score (semantic {FUSION.weights.semantic}, location {FUSION.weights.location}, time{" "}
-          {FUSION.weights.time}) above {FUSION.linkThreshold}. Semantic similarity comes from the
-          multilingual embedding model <code>{evidence.embedding_model ?? EMBEDDING.model}</code>.
+          Rules applied: distance ≤ {FUSION.maxDistanceKm} km, time gap ≤ {FUSION.maxTimeGapMinutes}{" "}
+          minutes, raw cosine ≥ {FUSION.minRawCosine}, then a weighted score (semantic{" "}
+          {FUSION.weights.semantic}, location {FUSION.weights.location}, time {FUSION.weights.time})
+          above {FUSION.linkThreshold}. Semantic similarity comes from the multilingual embedding
+          model <code>{evidence.embedding_model ?? EMBEDDING.model}</code>.
         </p>
       </section>
 
@@ -201,9 +202,8 @@ function IncidentDetail() {
                 <h3 className="text-sm font-semibold">Report #{report.id}</h3>
                 <p className="mt-1 text-sm break-words text-foreground/90">{report.description}</p>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  {languageLabel(report.language)} ·{" "}
-                  {new Date(report.reported_at).toLocaleString()} ·{" "}
-                  {formatCoords(report.latitude, report.longitude)}
+                  {languageLabel(report.language)} · {new Date(report.reported_at).toLocaleString()}{" "}
+                  · {formatCoords(report.latitude, report.longitude)}
                 </p>
               </div>
             </article>

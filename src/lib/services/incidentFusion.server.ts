@@ -159,7 +159,10 @@ export async function runFusion() {
 
   // --- Rebuild incidents ----------------------------------------------------
   const reportIds = reports.map((r) => r.id);
-  await supabaseAdmin.from("reports").update({ incident_id: null } as never).in("id", reportIds);
+  await supabaseAdmin
+    .from("reports")
+    .update({ incident_id: null } as never)
+    .in("id", reportIds);
   const { data: staleIncidents } = await supabaseAdmin.from("incidents").select("id");
   for (const stale of staleIncidents ?? []) {
     const { count } = await supabaseAdmin

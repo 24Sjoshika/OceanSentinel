@@ -10,7 +10,6 @@ An AI-ready web platform for multisource ocean-hazard detection and monitoring.
 
 Image classification and social-media ingestion are not implemented yet (Phases 3–4).
 
-
 ## Stack actually used in this deployment
 
 This project runs on the Lovable stack, which hosts a React frontend and a
@@ -125,18 +124,18 @@ rebuilds the incident layer from the reports, so no report data is duplicated.
 
 `public.incidents`
 
-| Column                                | Notes                                            |
-| ------------------------------------- | ------------------------------------------------ |
-| `id`                                  | Incident ID shown as `INC-<id>`                  |
-| `hazard_type`                         | Majority hazard type of its reports              |
-| `first_reported_at` / `last_reported_at` | Time range of the grouped reports             |
-| `latitude` / `longitude` / `geom`     | Centroid of the grouped reports (PostGIS point)  |
-| `report_count`                        | Number of associated citizen reports             |
-| `status`                              | `emerging` / `growing` / `serious` / `critical`  |
-| `severity` / `severity_score`         | Band and 0–1 score                               |
-| `confidence`                          | 0–1 explainable score                            |
-| `evidence`                            | jsonb: grouping reason, factors, checklist, thresholds |
-| `created_at` / `updated_at`           |                                                  |
+| Column                                   | Notes                                                  |
+| ---------------------------------------- | ------------------------------------------------------ |
+| `id`                                     | Incident ID shown as `INC-<id>`                        |
+| `hazard_type`                            | Majority hazard type of its reports                    |
+| `first_reported_at` / `last_reported_at` | Time range of the grouped reports                      |
+| `latitude` / `longitude` / `geom`        | Centroid of the grouped reports (PostGIS point)        |
+| `report_count`                           | Number of associated citizen reports                   |
+| `status`                                 | `emerging` / `growing` / `serious` / `critical`        |
+| `severity` / `severity_score`            | Band and 0–1 score                                     |
+| `confidence`                             | 0–1 explainable score                                  |
+| `evidence`                               | jsonb: grouping reason, factors, checklist, thresholds |
+| `created_at` / `updated_at`              |                                                        |
 
 Added to `public.reports`: `incident_id` (FK → incidents, `on delete set null`),
 `hazard_type`, `embedding vector(768)`, `embedding_model`, `analyzed_at`,
@@ -213,27 +212,27 @@ realtime infrastructure is involved.
 
 ## New pages and components
 
-| Path                        | Purpose                                                          |
-| --------------------------- | ---------------------------------------------------------------- |
-| `/incidents`                | Incident table: ID, hazard, reports, first/latest, severity, confidence, status, location + **Run analysis** |
+| Path                        | Purpose                                                                                                                    |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `/incidents`                | Incident table: ID, hazard, reports, first/latest, severity, confidence, status, location + **Run analysis**               |
 | `/incidents/$id`            | Incident detail: information, why reports were grouped, confidence checklist, five-minute growth chart, associated reports |
-| `/map`                      | Now has an Incidents / Reports layer switch; incident markers are sized by report count and coloured by severity |
-| `/reports`                  | Each card links to the incident it belongs to                     |
-| `components/GrowthChart`    | Five-minute growth bars                                           |
-| `components/IncidentBadges` | Severity and status pills                                         |
+| `/map`                      | Now has an Incidents / Reports layer switch; incident markers are sized by report count and coloured by severity           |
+| `/reports`                  | Each card links to the incident it belongs to                                                                              |
+| `components/GrowthChart`    | Five-minute growth bars                                                                                                    |
+| `components/IncidentBadges` | Severity and status pills                                                                                                  |
 
 ## Demo data
 
 Ten reports, the Phase 2 ones prefixed `[DEMO]` and flagged `is_demo = true`:
 
-| Case                                     | Expected outcome                 |
-| ---------------------------------------- | -------------------------------- |
-| 3 oil reports, same beach, 16 min apart  | one incident                     |
-| English + Kannada plastic waste, 7 min   | one incident (cross-language)    |
-| Oil report ~600 km away                  | separate incident (distance gate)|
-| High waves at the oil beach              | separate incident (different hazard) |
-| Same beach and hazard, 3 days earlier    | separate incident (time gate)    |
-| English + Tamil high waves / flooding    | one incident (cross-language)    |
+| Case                                    | Expected outcome                     |
+| --------------------------------------- | ------------------------------------ |
+| 3 oil reports, same beach, 16 min apart | one incident                         |
+| English + Kannada plastic waste, 7 min  | one incident (cross-language)        |
+| Oil report ~600 km away                 | separate incident (distance gate)    |
+| High waves at the oil beach             | separate incident (different hazard) |
+| Same beach and hazard, 3 days earlier   | separate incident (time gate)        |
+| English + Tamil high waves / flooding   | one incident (cross-language)        |
 
 ## Testing Phase 2
 
@@ -244,9 +243,9 @@ Ten reports, the Phase 2 ones prefixed `[DEMO]` and flagged `is_demo = true`:
 3. Open an incident: check the grouping reason (minutes apart, kilometres apart,
    mean similarity), the confidence checklist, the five-minute chart and the list of
    associated reports in their original languages.
-4. Open **Incident Map**, keep the *Incidents* layer, click a marker: incident ID,
+4. Open **Incident Map**, keep the _Incidents_ layer, click a marker: incident ID,
    hazard type, report count, severity, confidence and a link to the detail page.
-   Switch to *Reports* for the Phase 1 marker behaviour.
+   Switch to _Reports_ for the Phase 1 marker behaviour.
 5. Submit a fresh report near an existing incident from **Report Hazard**, then run
    analysis again — it joins that incident, its report count and the growth chart
    change.

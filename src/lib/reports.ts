@@ -37,7 +37,6 @@ export type Report = {
   is_demo?: boolean;
 };
 
-
 export type NewReport = {
   description: string;
   language: string;
