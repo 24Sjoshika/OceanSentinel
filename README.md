@@ -1,10 +1,15 @@
-# OceanSentinel — Phase 1
+# OceanSentinel — Phases 1 & 2
 
 An AI-ready web platform for multisource ocean-hazard detection and monitoring.
-Phase 1 delivers the **core platform**: multilingual citizen reporting, safe image
-upload, a reports dashboard, a spatial database and an interactive GIS map.
 
-No AI, social-media or incident-fusion module is implemented yet (Phases 2–4).
+- **Phase 1 — core platform:** multilingual citizen reporting, safe image upload, a
+  reports dashboard, a spatial database and an interactive GIS map.
+- **Phase 2 — incident intelligence:** real multilingual embeddings, grouping of
+  related reports into incidents, severity, explainable confidence, incident status
+  evolution, five-minute report-growth monitoring and incident map markers.
+
+Image classification and social-media ingestion are not implemented yet (Phases 3–4).
+
 
 ## Stack actually used in this deployment
 
