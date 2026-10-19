@@ -9,13 +9,50 @@ export const IMAGE_BUCKET = "report-images";
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png"] as const;
 
-/** Add a new language here and the whole app picks it up. */
+/** Languages available for citizen hazard reports. */
 export const LANGUAGES = [
+  // Indian languages
   { code: "en", label: "English" },
+  { code: "as", label: "Assamese" },
+  { code: "bn", label: "Bengali" },
+  { code: "brx", label: "Bodo" },
+  { code: "doi", label: "Dogri" },
+  { code: "gu", label: "Gujarati" },
   { code: "hi", label: "Hindi" },
   { code: "kn", label: "Kannada" },
-  { code: "te", label: "Telugu" },
+  { code: "ks", label: "Kashmiri" },
+  { code: "kok", label: "Konkani" },
+  { code: "mai", label: "Maithili" },
+  { code: "ml", label: "Malayalam" },
+  { code: "mni", label: "Manipuri (Meitei)" },
+  { code: "mr", label: "Marathi" },
+  { code: "ne", label: "Nepali" },
+  { code: "or", label: "Odia" },
+  { code: "pa", label: "Punjabi" },
+  { code: "sa", label: "Sanskrit" },
+  { code: "sat", label: "Santali" },
+  { code: "sd", label: "Sindhi" },
   { code: "ta", label: "Tamil" },
+  { code: "te", label: "Telugu" },
+  { code: "ur", label: "Urdu" },
+
+  // International languages
+  { code: "ar", label: "Arabic" },
+  { code: "de", label: "German" },
+  { code: "es", label: "Spanish" },
+  { code: "fa", label: "Persian" },
+  { code: "fr", label: "French" },
+  { code: "id", label: "Indonesian" },
+  { code: "it", label: "Italian" },
+  { code: "ja", label: "Japanese" },
+  { code: "ko", label: "Korean" },
+  { code: "ms", label: "Malay" },
+  { code: "pt", label: "Portuguese" },
+  { code: "ru", label: "Russian" },
+  { code: "th", label: "Thai" },
+  { code: "tr", label: "Turkish" },
+  { code: "vi", label: "Vietnamese" },
+  { code: "zh", label: "Chinese" },
 ] as const;
 
 export const STATUSES = ["pending", "verified", "resolved"] as const;

@@ -10,32 +10,28 @@ export const EMBEDDING = {
   dimensions: 768,
 } as const;
 
+
 export const FUSION = {
   /** Only reports newer than this are considered for grouping. */
   lookbackHours: 24 * 14,
 
-  /** Hard gates — two reports are never linked if any of these fail. */
-  maxDistanceKm: 5,
-  maxTimeGapMinutes: 180,
-  /**
-   * Measured on the demo set with this model: reports describing the same event
-   * score >= 0.89 raw cosine, while nearby reports about a *different* hazard
-   * peak at 0.81. The gate sits between those two bands.
-   */
-  minRawCosine: 0.85,
+  /** Spatial and temporal limits for potential matches. */
+  maxDistanceKm: 25,
+  maxTimeGapMinutes: 360,
 
   /**
-   * Raw cosine similarity of this model is compressed into a high band, so it
-   * is rescaled to a readable 0–1 semantic score between these anchors.
+   * Initial calibration for multilingual report matching.
+   * Validate against both matching and non-matching report pairs.
    */
-  cosineFloor: 0.8,
+  minRawCosine: 0.80,
+  cosineFloor: 0.75,
   cosineCeiling: 0.95,
 
-  /** Weights of the three relatedness factors (must sum to 1). */
+  /** Relative importance of meaning, location and time. */
   weights: { semantic: 0.5, location: 0.3, time: 0.2 },
 
-  /** Combined relatedness needed to treat two reports as the same event. */
-  linkThreshold: 0.7,
+  /** Minimum combined score for linking reports. */
+  linkThreshold: 0.65,
 } as const;
 
 export const CONFIDENCE = {
