@@ -1,96 +1,200 @@
+
 /**
  * Phase 2 — multilingual text representation (server only).
  *
- * WHAT IS ACTUALLY RUNNING: complaint text is sent to a real multilingual
- * embedding model (`google/gemini-embedding-2`) through the Lovable AI gateway
- * and the returned vector is stored in `reports.embedding` (pgvector). Meaning
- * is therefore compared across languages by vectors, not by keyword matching.
+ * Provider: Google Gemini API
+ * Model: gemini-embedding-001
+ * Dimensions: 768
  *
- * The original complaint text and the citizen's selected language are never
- * modified or translated — the embedding is stored alongside them.
- *
- * Swapping models means changing `EMBEDDING` in src/lib/fusion-config.ts; the
- * rest of the pipeline only sees `number[]`.
+ * Original complaint text and selected language are preserved.
+ * The model creates multilingual semantic vectors; it does not translate
+ * or modify the submitted complaint.
  */
 
-import { EMBEDDING, HAZARD_TYPES, type HazardType } from "@/lib/fusion-config";
+import {
+  EMBEDDING,
+  HAZARD_TYPES,
+  type HazardType,
+} from "@/lib/fusion-config";
 import { cosineSimilarity } from "./similarity";
 
-const GATEWAY = "https://ai.gateway.lovable.dev/v1/embeddings";
+const GEMINI_ENDPOINT =
+  "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent";
 
-function l2Normalize(vector: number[]) {
-  const norm = Math.sqrt(vector.reduce((sum, v) => sum + v * v, 0));
-  return norm === 0 ? vector : vector.map((v) => v / norm);
+const BATCH_SIZE = 16;
+
+function l2Normalize(vector: number[]): number[] {
+  const norm = Math.sqrt(
+    vector.reduce((sum, value) => sum + value * value, 0),
+  );
+
+  if (!Number.isFinite(norm) || norm === 0) {
+    throw new Error("Gemini returned an invalid embedding vector.");
+  }
+
+  return vector.map((value) => value / norm);
 }
 
-/** Embeds a batch of texts in one gateway call. Order is preserved. */
-export async function embedTexts(texts: string[]): Promise<number[][]> {
-  if (texts.length === 0) return [];
-  const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey) throw new Error("AI gateway key is not configured on the server.");
+async function requestOneEmbedding(text: string): Promise<number[]> {
+  const apiKey = process.env["GEMINI_API_KEY"];
 
-  const response = await fetch(GATEWAY, {
+  if (!apiKey) {
+    throw new Error(
+      "Gemini API key is missing. Check GEMINI_API_KEY in your server environment.",
+    );
+  }
+
+  const response = await fetch(GEMINI_ENDPOINT, {
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey,
+    },
     body: JSON.stringify({
-      model: EMBEDDING.model,
-      input: texts,
-      dimensions: EMBEDDING.dimensions,
+      content: {
+        parts: [{ text }],
+      },
+      taskType: "CLUSTERING",
+      outputDimensionality: EMBEDDING.dimensions,
     }),
   });
 
-  if (response.status === 429)
-    throw new Error("AI rate limit reached — try the analysis again shortly.");
-  if (response.status === 402) throw new Error("AI credits exhausted for this workspace.");
-  if (!response.ok) {
-    throw new Error(`Embedding request failed (${response.status}): ${await response.text()}`);
+  if (response.status === 400) {
+    const details = (await response.text()).slice(0, 300);
+    throw new Error(
+      `Gemini rejected the embedding request. Check the model and request settings. ${details}`,
+    );
   }
 
-  const payload = (await response.json()) as { data?: { embedding: number[] }[] };
-  const vectors = payload.data?.map((d) => l2Normalize(d.embedding)) ?? [];
-  if (vectors.length !== texts.length) {
-    throw new Error("Embedding response did not match the number of inputs.");
+  if (response.status === 401 || response.status === 403) {
+    throw new Error(
+      "Gemini authentication or access failed. Check that GEMINI_API_KEY is valid and the model is available to your project.",
+    );
   }
-  return vectors;
+
+  if (response.status === 429) {
+    throw new Error(
+      "Gemini API quota or rate limit reached. Check your Google AI Studio usage and retry when permitted.",
+    );
+  }
+
+  if (!response.ok) {
+    const details = (await response.text()).slice(0, 300);
+    throw new Error(
+      `Gemini embedding request failed (${response.status}): ${details}`,
+    );
+  }
+
+  const payload: unknown = await response.json();
+
+  const values = (
+    payload as { embedding?: { values?: unknown } }
+  )?.embedding?.values;
+
+  if (
+    !Array.isArray(values) ||
+    values.length !== EMBEDDING.dimensions ||
+    !values.every(
+      (value) =>
+        typeof value === "number" && Number.isFinite(value),
+    )
+  ) {
+    throw new Error(
+      `Gemini did not return a valid ${EMBEDDING.dimensions}-dimensional embedding.`,
+    );
+  }
+
+  return l2Normalize(values as number[]);
+}
+
+/** Embeds texts in batches. The original order is preserved. */
+export async function embedTexts(texts: string[]): Promise<number[][]> {
+  if (texts.length === 0) return [];
+
+  const result: number[][] = [];
+
+  // Requests are sequential to avoid overwhelming the API quota.
+  for (let start = 0; start < texts.length; start += BATCH_SIZE) {
+    const batch = texts.slice(start, start + BATCH_SIZE);
+
+    for (const text of batch) {
+      result.push(await requestOneEmbedding(text));
+    }
+  }
+
+  return result;
 }
 
 /**
- * Hazard category descriptors. A report's hazard type is the descriptor with
- * the highest cosine similarity — the same multilingual vector space, so a
- * Tamil or Kannada complaint is classified without translation.
+ * Hazard category descriptions.
+ * A complaint is compared with these descriptions in the same
+ * multilingual embedding space.
  */
 const HAZARD_DESCRIPTORS: Record<HazardType, string> = {
   oil_spill:
-    "An oil spill: oily, greasy, black or dark brown substance, fuel film or oil slick floating on the sea water.",
+    "An oil spill: oily, greasy, black or dark brown substance, fuel film or oil slick floating on seawater.",
+
   plastic_pollution:
-    "Plastic and garbage pollution: plastic bottles, bags, packaging, nets and solid waste floating in the sea or piled on the beach.",
-  high_waves: "Dangerously high waves, strong swell surge and rough sea crossing the shoreline.",
+    "Plastic and garbage pollution: plastic bottles, bags, packaging, fishing nets and solid waste floating in the sea or piled on the beach.",
+
+  high_waves:
+    "Dangerously high waves, strong swell, storm surge and rough sea crossing the shoreline.",
+
   coastal_flooding:
-    "Sea water flooding coastal roads, houses and low-lying land; inundation of the coastal area.",
+    "Seawater flooding coastal roads, houses and low-lying land; inundation of the coastal area.",
+
   dead_marine_life:
     "Dead fish, dead turtles or other dead marine animals washed ashore or floating in the water.",
+
   coastal_erosion:
-    "Coastal erosion: the beach or shoreline is being eaten away, sand loss and collapsing embankments.",
-  other: "Some other ocean or coastal hazard that does not match the known categories.",
+    "Coastal erosion: the beach or shoreline is being worn away, sand loss and collapsing coastal embankments.",
+
+  other:
+    "An ocean or coastal hazard that does not match the known categories.",
 };
 
-let descriptorCache: { type: HazardType; vector: number[] }[] | null = null;
+let descriptorCache:
+  | { type: HazardType; vector: number[] }[]
+  | null = null;
 
 async function hazardVectors() {
   if (descriptorCache) return descriptorCache;
+
   const types = [...HAZARD_TYPES];
-  const vectors = await embedTexts(types.map((t) => HAZARD_DESCRIPTORS[t]));
-  descriptorCache = types.map((type, index) => ({ type, vector: vectors[index] ?? [] }));
+  const vectors = await embedTexts(
+    types.map((type) => HAZARD_DESCRIPTORS[type]),
+  );
+
+  descriptorCache = types.map((type, index) => ({
+    type,
+    vector: vectors[index]!,
+  }));
+
   return descriptorCache;
 }
 
-/** Nearest hazard category for an already-embedded complaint. */
+/** Finds the nearest hazard category for a complaint embedding. */
 export async function classifyHazard(embedding: number[]) {
+  if (embedding.length !== EMBEDDING.dimensions) {
+    throw new Error(
+      "Cannot classify an embedding with the wrong dimensions.",
+    );
+  }
+
   const descriptors = await hazardVectors();
-  let best: { type: HazardType; score: number } = { type: "other", score: -1 };
+
+  let best: { type: HazardType; score: number } = {
+    type: "other",
+    score: -1,
+  };
+
   for (const descriptor of descriptors) {
     const score = cosineSimilarity(embedding, descriptor.vector);
-    if (score > best.score) best = { type: descriptor.type, score };
+
+    if (Number.isFinite(score) && score > best.score) {
+      best = { type: descriptor.type, score };
+    }
   }
+
   return best;
 }

@@ -5,9 +5,8 @@
  */
 
 export const EMBEDDING = {
-  /** Multilingual embedding model served through the Lovable AI gateway. */
-  model: "google/gemini-embedding-2",
-  /** Vector size stored in reports.embedding (pgvector column). */
+  /** Multilingual embeddings through the direct Gemini API. */
+  model: "gemini-embedding-001",
   dimensions: 768,
 } as const;
 
