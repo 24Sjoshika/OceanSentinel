@@ -1,6 +1,8 @@
 import "leaflet/dist/leaflet.css";
 import { useState } from "react";
-import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
+import { CircleMarker, GeoJSON, MapContainer, Popup, TileLayer } from "react-leaflet";
+import type { FeatureCollection } from "geojson";
+import worldLand from "@/assets/world-land.json";
 import { Link } from "@tanstack/react-router";
 import { formatCoords, languageLabel, type Report } from "@/lib/reports";
 import { hazardLabel } from "@/lib/fusion-config";
@@ -17,6 +19,13 @@ const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const CARTO_ATTRIBUTION =
   OSM_ATTRIBUTION + ', &copy; <a href="https://carto.com/attribution/">CARTO</a>';
+const LAND_STYLE = {
+  className: "basemap-land",
+  color: "#467383",
+  weight: 1,
+  fillColor: "#244654",
+  fillOpacity: 1,
+};
 const REPORT_COLOR = "oklch(0.72 0.115 184)";
 
 function incidentColor(severity: string) {
@@ -42,7 +51,12 @@ export default function HazardMap({ reports, incidents, layer }: Props) {
 
   return (
     <div className="map-shell h-[70vh] min-h-[420px] w-full overflow-hidden rounded-xl border border-border">
-      <MapContainer center={center} zoom={anchor ? 7 : 5} className="size-full">
+      <MapContainer
+        center={center}
+        zoom={anchor ? 7 : 5}
+        className="size-full"
+        style={{ backgroundColor: "#092738" }}
+      >
         {useCarto ? (
           <TileLayer
             key="carto"
@@ -51,11 +65,11 @@ export default function HazardMap({ reports, incidents, layer }: Props) {
             url={`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_KEY ?? "")}`}
           />
         ) : (
-          <TileLayer
-            key="openstreetmap"
-            attribution={OSM_ATTRIBUTION}
-            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-            maxZoom={19}
+          <GeoJSON
+            attribution='<a href="https://www.naturalearthdata.com/">Natural Earth</a>'
+            data={worldLand as FeatureCollection}
+            interactive={false}
+            style={LAND_STYLE}
           />
         )}
 
