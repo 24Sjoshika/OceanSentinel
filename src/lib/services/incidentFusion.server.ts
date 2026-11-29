@@ -202,8 +202,8 @@ export async function runFusion() {
     const timeFactor =
       inner.length === 0 ? 0 : Math.max(0, 1 - maxMinutesApart / FUSION.maxTimeGapMinutes);
 
-    const severity = severityFor(hazardType, members.length);
     const growth = growthSummary(members.map((m) => m.reportedAt));
+    const severity = severityFor(hazardType, members.length, growth.delta);
     const status = statusFor({
       reportCount: members.length,
       growthDelta: growth.delta,
