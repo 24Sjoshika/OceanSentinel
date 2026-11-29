@@ -36,8 +36,11 @@ const REPORT_COLUMNS =
 
 /** Runs embedding + fusion over the recent reports and rebuilds incidents. */
 export const analyzeReports = createServerFn({ method: "POST" }).handler(async () => {
-  const { runFusion } = await import("@/lib/services/incidentFusion.server");
-  return runFusion();
+  const { observeAnalysis } = await import("@/lib/services/analysis-monitor.server");
+  return observeAnalysis(async () => {
+    const { runFusion } = await import("@/lib/services/incidentFusion.server");
+    return runFusion();
+  });
 });
 
 export const listIncidents = createServerFn({ method: "GET" }).handler(async () => {

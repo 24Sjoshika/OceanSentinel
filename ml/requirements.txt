@@ -1,4 +1,3 @@
-numpy==1.26.4
+-r requirements-severity.txt
 Pillow==10.4.0
-scikit-learn==1.3.2
 torch==2.1.0

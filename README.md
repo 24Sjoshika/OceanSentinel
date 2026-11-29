@@ -54,3 +54,5 @@ no_visible_hazard
 ```
 
 Keep photos of the same event in one split and include ordinary coastal scenes and unrelated images in `no_visible_hazard`. Run `python ml/train.py --images path/to/dataset`. The script prints balanced accuracy and confusion matrices and refreshes the weight files used by the portal.
+
+See the [MLOps submission guide](MLOPS.md) for severity experiments, CI, and deployment evidence.

@@ -11,15 +11,11 @@ from sklearn.metrics import balanced_accuracy_score, confusion_matrix
 import torch
 from torch import nn
 
+from severity_features import BANDS, HAZARDS, model_artifact, severity_features
+
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "src/lib/models"
 SIZE = 32
-HAZARDS = {
-    "oil_spill": 0.85, "plastic_pollution": 0.45, "high_waves": 0.80,
-    "coastal_flooding": 0.80, "dead_marine_life": 0.60,
-    "coastal_erosion": 0.50, "other": 0.40,
-}
-BANDS = ["low", "moderate", "high", "critical"]
 LABELS = [*HAZARDS, "no_visible_hazard"]
 
 
@@ -37,9 +33,7 @@ def train_severity():
             hazard = rng.choice(list(HAZARDS))
             count = int(rng.integers(1, 21))
             growth = int(rng.integers(-min(6, count), min(6, count) + 1))
-            weight = HAZARDS[hazard]
-            volume = min(count, 12) / 12
-            recent = max(-6, min(growth, 6)) / 6
+            weight, volume, recent = severity_features(hazard, count, growth)
             impact = 0.44 * weight + 0.44 * volume + 0.20 * recent
             impact += rng.normal(0, 0.045)
             grade = int(np.searchsorted([0.29, 0.48, 0.67], impact, side="right"))
@@ -57,10 +51,7 @@ def train_severity():
     predictions = model.predict(features[1200:])
     print("Severity balanced accuracy:", balanced_accuracy_score(labels[1200:], predictions))
     print(confusion_matrix(labels[1200:], predictions))
-    write_model("severity", {
-        "bands": BANDS, "hazardWeights": HAZARDS, "reportCap": 12, "growthCap": 6,
-        "weights": model.coef_.round(7).tolist(), "bias": model.intercept_.round(7).tolist(),
-    })
+    write_model("severity", model_artifact(model))
 
 
 def synthetic_image(label, rng):

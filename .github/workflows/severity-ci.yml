@@ -1,0 +1,41 @@
+name: OceanSentinel checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, codex/mlops-submission]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm exec -- tsc --noEmit
+      - run: node --test tests/severity.test.cjs
+      - run: npm run build
+
+  severity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: ml/requirements-severity.txt
+      - run: python -m pip install -r ml/requirements-severity.txt
+      - run: python -m unittest discover -s ml -p 'test_*.py'
+      - run: python ml/experiments.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: severity-experiments
+          path: artifacts/severity
