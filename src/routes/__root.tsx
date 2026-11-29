@@ -8,9 +8,8 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { Toaster } from "@/components/ui/sonner";
+import { Toaster } from "sonner";
 import { SiteHeader } from "@/components/SiteHeader";
-import { SiteFooter } from "@/components/SiteFooter";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -137,9 +136,24 @@ function RootComponent() {
           {/* Required: nested routes render here. */}
           <Outlet />
         </main>
-        <SiteFooter />
+        <footer className="mt-16 border-t border-border/70">
+          <p className="mx-auto max-w-6xl px-4 py-6 text-xs text-muted-foreground">
+            OceanSentinel · Citizen reporting, incident monitoring and photo classification
+          </p>
+        </footer>
       </div>
-      <Toaster />
+      <Toaster
+        className="toaster group"
+        toastOptions={{
+          classNames: {
+            toast:
+              "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
+            description: "group-[.toast]:text-muted-foreground",
+            actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
+            cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
+          },
+        }}
+      />
     </QueryClientProvider>
   );
 }

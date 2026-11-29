@@ -4,7 +4,7 @@
 
 import { queryOptions } from "@tanstack/react-query";
 import { getIncidentDetail, listIncidents } from "@/lib/incidents.functions";
-import type { EvidenceItem } from "@/lib/services/confidence";
+import type { EvidenceItem } from "@/lib/services/incidentMetrics";
 import type { Report } from "@/lib/reports";
 
 export type IncidentEvidence = {

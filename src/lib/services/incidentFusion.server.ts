@@ -18,13 +18,10 @@
  * every time, so the grouping always matches the current data and thresholds.
  */
 
-import { FUSION } from "@/lib/fusion-config";
+import { EMBEDDING, FUSION } from "@/lib/fusion-config";
 import { relatedness } from "./similarity";
-import { severityFor } from "./severity";
-import { confidenceFor, formatMinutes } from "./confidence";
-import { growthSummary, statusFor } from "./monitoring";
+import { confidenceFor, formatMinutes, growthSummary, severityFor, statusFor } from "./incidentMetrics";
 import { classifyHazard, embedTexts } from "./nlp.server";
-import { EMBEDDING } from "@/lib/fusion-config";
 
 type Row = {
   id: number;

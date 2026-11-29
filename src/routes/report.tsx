@@ -1,4 +1,4 @@
-import { ImageHazardPrediction } from "@/components/ImageHazardPrediction";
+import { ImageHazardPrediction } from "@/components/ReportImage";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";

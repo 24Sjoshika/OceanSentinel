@@ -4,7 +4,7 @@ import { Check, Loader2, Minus } from "lucide-react";
 import { incidentDetailQuery, percent } from "@/lib/incidents";
 import { hazardLabel, FUSION, EMBEDDING } from "@/lib/fusion-config";
 import { formatCoords, languageLabel } from "@/lib/reports";
-import { formatMinutes } from "@/lib/services/confidence";
+import { formatMinutes } from "@/lib/services/incidentMetrics";
 import { IncidentBadges } from "@/components/IncidentBadges";
 import { GrowthChart } from "@/components/GrowthChart";
 import { ReportImage } from "@/components/ReportImage";

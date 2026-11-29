@@ -46,24 +46,6 @@ export const CONFIDENCE = {
   thresholds: { semantic: 0.6, location: 0.6, time: 0.6, reports: 2 },
 } as const;
 
-export const SEVERITY = {
-  /** Hazard-type weight, 0–1, used as the base of the severity score. */
-  hazardWeight: {
-    oil_spill: 0.85,
-    high_waves: 0.8,
-    coastal_flooding: 0.8,
-    dead_marine_life: 0.6,
-    plastic_pollution: 0.45,
-    coastal_erosion: 0.5,
-    other: 0.4,
-    unknown: 0.4,
-  } as Record<string, number>,
-  /** Report count at which the corroboration part of severity saturates. */
-  volumeSaturation: 5,
-  weights: { hazard: 0.6, volume: 0.4 },
-  bands: { critical: 0.8, high: 0.65, moderate: 0.45 },
-} as const;
-
 export const STATUS = {
   /** 5-minute buckets used for growth monitoring. */
   bucketMinutes: 5,

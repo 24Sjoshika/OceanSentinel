@@ -1,4 +1,4 @@
-import { growthSummary } from "@/lib/services/monitoring";
+import { growthSummary } from "@/lib/services/incidentMetrics";
 import { STATUS } from "@/lib/fusion-config";
 
 /**
