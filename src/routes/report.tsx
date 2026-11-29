@@ -1,3 +1,4 @@
+import { ImageHazardPrediction } from "@/components/ImageHazardPrediction";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -183,6 +184,12 @@ function ReportPage() {
             onChange={(e) => setImage(e.target.files?.[0] ?? null)}
             className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-secondary-foreground"
           />
+          {image && !errors.image && (
+            <ImageHazardPrediction
+              key={`${image.name}-${image.lastModified}-${image.size}`}
+              source={image}
+            />
+          )}
         </Field>
 
         <button
