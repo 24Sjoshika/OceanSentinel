@@ -1,4 +1,3 @@
-
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -67,10 +66,11 @@ function AdminPage() {
       setLoggedIn(Boolean(data.session));
     });
 
-    const { data: { subscription } } =
-      supabase.auth.onAuthStateChange((_event, session) => {
-        setLoggedIn(Boolean(session));
-      });
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setLoggedIn(Boolean(session));
+    });
 
     return () => subscription.unsubscribe();
   }, []);
@@ -137,8 +137,7 @@ function AdminPage() {
     }
   }
 
-  const input =
-    "w-full rounded-xl border border-[#214451] bg-[#031923] p-3 text-[#e2f1f3]";
+  const input = "w-full rounded-xl border border-[#214451] bg-[#031923] p-3 text-[#e2f1f3]";
 
   if (!loggedIn) {
     return (
@@ -217,18 +216,12 @@ function AdminPage() {
             >
               <div className="flex justify-between gap-3">
                 <h3 className="font-bold">Report #{report.id}</h3>
-                <span className="text-sm text-[#27b9b2]">
-                  {report.status}
-                </span>
+                <span className="text-sm text-[#27b9b2]">{report.status}</span>
               </div>
 
-              <p className="my-4 whitespace-pre-wrap">
-                {report.description}
-              </p>
+              <p className="my-4 whitespace-pre-wrap">{report.description}</p>
 
-              <p className="text-sm text-[#91abb4]">
-                Language: {report.language}
-              </p>
+              <p className="text-sm text-[#91abb4]">Language: {report.language}</p>
 
               <p className="text-sm text-[#91abb4]">
                 Location: {report.latitude}, {report.longitude}
@@ -288,8 +281,8 @@ function AdminPage() {
                             ...r,
                             status: e.target.value as Report["status"],
                           }
-                        : r
-                    )
+                        : r,
+                    ),
                   )
                 }
               >

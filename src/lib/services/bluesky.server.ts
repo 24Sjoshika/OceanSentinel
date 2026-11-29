@@ -1,4 +1,3 @@
-
 export type BlueskyPost = {
   uri: string;
   cid: string;
@@ -57,9 +56,7 @@ export async function fetchBlueskyHazardPosts(): Promise<BlueskyPost[]> {
       );
 
       if (!response.ok) {
-        throw new Error(
-          `Bluesky search failed (${response.status}) for ${term}`,
-        );
+        throw new Error(`Bluesky search failed (${response.status}) for ${term}`);
       }
 
       return (await response.json()) as BlueskySearchResponse;
@@ -80,7 +77,7 @@ export async function fetchBlueskyHazardPosts(): Promise<BlueskyPost[]> {
 
       // Keep only posts that mention at least one relevant hazard term.
       const hazardPattern =
-      /\boil[\s-]?spill\b|\boil slick\b|\bmarine pollution\b|\bcoastal[\s-]?flood(?:ing)?\b|\bred tide\b|\bplastic waste\b|\bocean pollution\b|\bsea pollution\b|\bhigh tide\b|\bwaterlogging\b/i;
+        /\boil[\s-]?spill\b|\boil slick\b|\bmarine pollution\b|\bcoastal[\s-]?flood(?:ing)?\b|\bred tide\b|\bplastic waste\b|\bocean pollution\b|\bsea pollution\b|\bhigh tide\b|\bwaterlogging\b/i;
 
       if (!hazardPattern.test(text)) continue;
 
@@ -101,8 +98,6 @@ export async function fetchBlueskyHazardPosts(): Promise<BlueskyPost[]> {
   }
 
   return [...uniquePosts.values()].sort(
-    (a, b) =>
-      new Date(b.createdAt).getTime() -
-      new Date(a.createdAt).getTime(),
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
 }

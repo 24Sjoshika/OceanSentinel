@@ -1,14 +1,7 @@
-
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import {
-  Loader2,
-  Inbox,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { Loader2, Inbox, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   LANGUAGES,
   STATUSES,
@@ -31,8 +24,7 @@ export const Route = createFileRoute("/reports")({
       { property: "og:title", content: "Reports Dashboard | OceanSentinel" },
       {
         property: "og:description",
-        content:
-          "Every submitted ocean-hazard report, filterable by language, status and date.",
+        content: "Every submitted ocean-hazard report, filterable by language, status and date.",
       },
     ],
   }),
@@ -83,10 +75,7 @@ function ReportsPage() {
 
     const parsed = new Date(`${value}T00:00:00.000Z`);
 
-    if (
-      Number.isNaN(parsed.getTime()) ||
-      parsed.toISOString().slice(0, 10) !== value
-    ) {
+    if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
       setDate("");
       setDateError("Enter a valid date in YYYY-MM-DD format.");
       return;
@@ -107,9 +96,7 @@ function ReportsPage() {
         <div>
           <h1 className="text-3xl font-bold">Reports dashboard</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {data
-              ? `${filtered.length} of ${data.length} reports shown`
-              : "Loading reports…"}
+            {data ? `${filtered.length} of ${data.length} reports shown` : "Loading reports…"}
           </p>
         </div>
 
@@ -188,9 +175,7 @@ function ReportsPage() {
         </div>
       </div>
 
-      {dateError && (
-        <p className="mt-2 text-sm text-destructive">{dateError}</p>
-      )}
+      {dateError && <p className="mt-2 text-sm text-destructive">{dateError}</p>}
 
       {isLoading && (
         <div className="panel mt-8 flex items-center gap-2 p-6 text-sm text-muted-foreground">
@@ -230,9 +215,7 @@ function DateCalendar({
   onChange: (value: string) => void;
   onClose: () => void;
 }) {
-  const initialDate = value
-    ? new Date(`${value}T12:00:00`)
-    : new Date();
+  const initialDate = value ? new Date(`${value}T12:00:00`) : new Date();
 
   const [month, setMonth] = useState(
     new Date(initialDate.getFullYear(), initialDate.getMonth(), 1),
@@ -318,11 +301,7 @@ function DateCalendar({
           const cellYear = year + Math.floor(cellMonth / 12);
           const normalizedMonth = ((cellMonth % 12) + 12) % 12;
 
-          const cellDate = formatDate(
-            cellYear,
-            normalizedMonth,
-            cell.day,
-          );
+          const cellDate = formatDate(cellYear, normalizedMonth, cell.day);
 
           const selected = value === cellDate;
           const isToday = todayString === cellDate;
@@ -391,15 +370,11 @@ function ReportCard({ report }: { report: Report }) {
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold">
-            Report #{report.id}
-          </h2>
+          <h2 className="font-display text-sm font-semibold">Report #{report.id}</h2>
           <StatusBadge status={report.status} />
         </div>
 
-        <p className="mt-1.5 text-sm break-words text-foreground/90">
-          {report.description}
-        </p>
+        <p className="mt-1.5 text-sm break-words text-foreground/90">{report.description}</p>
 
         <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <div>
@@ -409,16 +384,12 @@ function ReportCard({ report }: { report: Report }) {
 
           <div>
             <dt className="inline">Location: </dt>
-            <dd className="inline">
-              {formatCoords(report.latitude, report.longitude)}
-            </dd>
+            <dd className="inline">{formatCoords(report.latitude, report.longitude)}</dd>
           </div>
 
           <div className="col-span-2">
             <dt className="inline">Reported: </dt>
-            <dd className="inline">
-              {new Date(report.reported_at).toLocaleString()}
-            </dd>
+            <dd className="inline">{new Date(report.reported_at).toLocaleString()}</dd>
           </div>
 
           <div className="col-span-2">
@@ -452,9 +423,7 @@ function StatusBadge({ status }: { status: string }) {
         : "bg-secondary text-secondary-foreground";
 
   return (
-    <span
-      className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize ${tone}`}
-    >
+    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize ${tone}`}>
       {status}
     </span>
   );

@@ -1,4 +1,3 @@
-
 /**
  * OceanSentinel Admin server functions.
  * Admin identity is verified by requireAdmin middleware.
@@ -36,7 +35,7 @@ const REPORT_COLUMNS =
 export const adminFetchReports = createServerFn({ method: "GET" })
   .middleware([requireAdmin])
   .handler(async () => {
-    const supabase = createAdminClient() as any;
+    const supabase = createAdminClient();
 
     const { data, error } = await supabase
       .from("reports")
@@ -57,11 +56,7 @@ export const adminFetchReports = createServerFn({ method: "GET" })
 export const adminUpdateReport = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
   .validator(
-    (input: {
-      id: number;
-      status: "pending" | "verified" | "resolved";
-      remarks: string;
-    }) => {
+    (input: { id: number; status: "pending" | "verified" | "resolved"; remarks: string }) => {
       if (!input || !Number.isSafeInteger(input.id) || input.id <= 0) {
         throw new Error("Invalid report ID.");
       }
@@ -72,10 +67,7 @@ export const adminUpdateReport = createServerFn({ method: "POST" })
         throw new Error("Invalid report status.");
       }
 
-      if (
-        typeof input.remarks !== "string" ||
-        input.remarks.length > 2000
-      ) {
+      if (typeof input.remarks !== "string" || input.remarks.length > 2000) {
         throw new Error("Remarks must be 2000 characters or fewer.");
       }
 
@@ -87,7 +79,7 @@ export const adminUpdateReport = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const supabase = createAdminClient() as any;
+    const supabase = createAdminClient();
 
     const { data: updatedReport, error } = await supabase
       .from("reports")

@@ -1,5 +1,4 @@
-﻿
-/**
+﻿/**
  * Phase 2 — incident fusion (server only).
  *
  * 1. Load recent citizen reports.
@@ -14,11 +13,7 @@
  * affect citizen report counts, severity, status or confidence.
  */
 
-import {
-  EMBEDDING,
-  FUSION,
-  SOCIAL_MATCH,
-} from "@/lib/fusion-config";
+import { EMBEDDING, FUSION, SOCIAL_MATCH } from "@/lib/fusion-config";
 
 import { relatedness, cosineSimilarity } from "./similarity";
 import { severityFor } from "./severity";
@@ -65,9 +60,7 @@ function parseVector(value: Row["embedding"]): number[] | null {
   if (
     !Array.isArray(parsed) ||
     parsed.length !== EMBEDDING.dimensions ||
-    !parsed.every(
-      (item) => typeof item === "number" && Number.isFinite(item),
-    )
+    !parsed.every((item) => typeof item === "number" && Number.isFinite(item))
   ) {
     return null;
   }
@@ -135,8 +128,7 @@ function matchSocialPosts(
 
       if (!Number.isFinite(reportTimestamp)) continue;
 
-      const timeDifferenceMinutes =
-        Math.abs(postTimestamp - reportTimestamp) / 60_000;
+      const timeDifferenceMinutes = Math.abs(postTimestamp - reportTimestamp) / 60_000;
 
       // Reject this report as a candidate if it is outside the time window.
       if (timeDifferenceMinutes > SOCIAL_MATCH.maxTimeGapMinutes) {
@@ -167,27 +159,20 @@ function matchSocialPosts(
       created_at: post.createdAt,
       languages: post.languages,
       semantic_similarity: Number(bestSimilarity.toFixed(4)),
-      time_difference_minutes: Number(
-        bestTimeDifferenceMinutes.toFixed(1),
-      ),
+      time_difference_minutes: Number(bestTimeDifferenceMinutes.toFixed(1)),
       location_status: "unavailable",
       verification_status: "unverified",
     };
 
     const previous = bestByUri.get(post.uri);
 
-    if (
-      !previous ||
-      evidence.semantic_similarity > previous.semantic_similarity
-    ) {
+    if (!previous || evidence.semantic_similarity > previous.semantic_similarity) {
       bestByUri.set(post.uri, evidence);
     }
   }
 
   return [...bestByUri.values()]
-    .sort(
-      (a, b) => b.semantic_similarity - a.semantic_similarity,
-    )
+    .sort((a, b) => b.semantic_similarity - a.semantic_similarity)
     .slice(0, 5);
 }
 
@@ -197,12 +182,9 @@ function matchSocialPosts(
  */
 async function loadSocialMediaEvidence() {
   try {
-    const { fetchBlueskyHazardPosts } = await import(
-      "@/lib/services/bluesky.server"
-    );
+    const { fetchBlueskyHazardPosts } = await import("@/lib/services/bluesky.server");
 
-    const cutoff =
-      Date.now() - FUSION.lookbackHours * 60 * 60 * 1000;
+    const cutoff = Date.now() - FUSION.lookbackHours * 60 * 60 * 1000;
 
     const posts = (await fetchBlueskyHazardPosts())
       .filter((post) => {
@@ -219,9 +201,7 @@ async function loadSocialMediaEvidence() {
       };
     }
 
-    const embeddings = await embedTexts(
-      posts.map((post) => post.text),
-    );
+    const embeddings = await embedTexts(posts.map((post) => post.text));
 
     return { posts, embeddings };
   } catch (error) {
@@ -238,13 +218,9 @@ async function loadSocialMediaEvidence() {
 }
 
 export async function runFusion() {
-  const { supabaseAdmin } = await import(
-    "@/integrations/supabase/client.server"
-  );
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-  const since = new Date(
-    Date.now() - FUSION.lookbackHours * 3600_000,
-  ).toISOString();
+  const since = new Date(Date.now() - FUSION.lookbackHours * 3600_000).toISOString();
 
   const { data, error } = await supabaseAdmin
     .from("reports")
@@ -271,17 +247,13 @@ export async function runFusion() {
 
   // Create missing embeddings or refresh embeddings from an older model.
   const missing = rows.filter(
-    (row) =>
-      parseVector(row.embedding) === null ||
-      row.embedding_model !== EMBEDDING.model,
+    (row) => parseVector(row.embedding) === null || row.embedding_model !== EMBEDDING.model,
   );
 
   const freshVectors = new Map<number, number[]>();
 
   if (missing.length > 0) {
-    const vectors = await embedTexts(
-      missing.map((row) => row.description),
-    );
+    const vectors = await embedTexts(missing.map((row) => row.description));
 
     for (let index = 0; index < missing.length; index += 1) {
       const row = missing[index];
@@ -310,8 +282,7 @@ export async function runFusion() {
   }
 
   const reports: Analysed[] = rows.flatMap((row) => {
-    const embedding =
-      freshVectors.get(row.id) ?? parseVector(row.embedding);
+    const embedding = freshVectors.get(row.id) ?? parseVector(row.embedding);
 
     if (!embedding) return [];
 
@@ -336,9 +307,7 @@ export async function runFusion() {
   console.log("[FUSION] Social posts ready:", social.posts.length);
 
   // Pairwise comparison and union-find clustering of citizen reports.
-  const parent = new Map<number, number>(
-    reports.map((report) => [report.id, report.id]),
-  );
+  const parent = new Map<number, number>(reports.map((report) => [report.id, report.id]));
 
   const find = (id: number): number => {
     const currentParent = parent.get(id) ?? id;
@@ -426,8 +395,9 @@ export async function runFusion() {
   if (clearError) throw new Error(clearError.message);
 
   // Delete incidents that no longer have assigned reports.
-  const { data: staleIncidents, error: staleError } =
-    await supabaseAdmin.from("incidents").select("id");
+  const { data: staleIncidents, error: staleError } = await supabaseAdmin
+    .from("incidents")
+    .select("id");
 
   if (staleError) throw new Error(staleError.message);
 
@@ -453,80 +423,49 @@ export async function runFusion() {
   let socialPostsMatched = 0;
 
   for (const members of clusters.values()) {
-    const times = members.map(
-      (member) => new Date(member.reportedAt).getTime(),
-    );
+    const times = members.map((member) => new Date(member.reportedAt).getTime());
 
     const first = new Date(Math.min(...times)).toISOString();
     const last = new Date(Math.max(...times)).toISOString();
 
-    const latitude =
-      members.reduce((sum, member) => sum + member.latitude, 0) /
-      members.length;
+    const latitude = members.reduce((sum, member) => sum + member.latitude, 0) / members.length;
 
-    const longitude =
-      members.reduce((sum, member) => sum + member.longitude, 0) /
-      members.length;
+    const longitude = members.reduce((sum, member) => sum + member.longitude, 0) / members.length;
 
     // Majority hazard type.
     const tally = new Map<string, number>();
 
     for (const member of members) {
-      tally.set(
-        member.hazardType,
-        (tally.get(member.hazardType) ?? 0) + 1,
-      );
+      tally.set(member.hazardType, (tally.get(member.hazardType) ?? 0) + 1);
     }
 
-    const hazardType =
-      [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ??
-      "other";
+    const hazardType = [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "other";
 
     // Statistics for links inside this cluster.
     const memberIds = new Set(members.map((member) => member.id));
 
-    const inner = links.filter(
-      (link) => memberIds.has(link.a) && memberIds.has(link.b),
-    );
+    const inner = links.filter((link) => memberIds.has(link.a) && memberIds.has(link.b));
 
     const mean = (pick: (link: Link) => number) =>
-      inner.length === 0
-        ? 0
-        : inner.reduce((sum, link) => sum + pick(link), 0) /
-          inner.length;
+      inner.length === 0 ? 0 : inner.reduce((sum, link) => sum + pick(link), 0) / inner.length;
 
     const maxOf = (pick: (link: Link) => number) =>
-      inner.length === 0
-        ? 0
-        : Math.max(...inner.map(pick));
+      inner.length === 0 ? 0 : Math.max(...inner.map(pick));
 
-    const semantic =
-      inner.length === 0 ? 0 : mean((link) => link.semantic);
+    const semantic = inner.length === 0 ? 0 : mean((link) => link.semantic);
 
     const maxDistanceKm = maxOf((link) => link.distanceKm);
     const maxMinutesApart = maxOf((link) => link.minutesApart);
 
     const locationFactor =
-      inner.length === 0
-        ? 0
-        : Math.max(
-            0,
-            1 - maxDistanceKm / FUSION.maxDistanceKm,
-          );
+      inner.length === 0 ? 0 : Math.max(0, 1 - maxDistanceKm / FUSION.maxDistanceKm);
 
     const timeFactor =
-      inner.length === 0
-        ? 0
-        : Math.max(
-            0,
-            1 - maxMinutesApart / FUSION.maxTimeGapMinutes,
-          );
+      inner.length === 0 ? 0 : Math.max(0, 1 - maxMinutesApart / FUSION.maxTimeGapMinutes);
 
     const severity = severityFor(hazardType, members.length);
 
-    const growth = growthSummary(
-      members.map((member) => member.reportedAt),
-    );
+    const growth = growthSummary(members.map((member) => member.reportedAt));
 
     const status = statusFor({
       reportCount: members.length,
@@ -543,9 +482,7 @@ export async function runFusion() {
       maxMinutesApart,
     });
 
-    const languages = [
-      ...new Set(members.map((member) => member.language)),
-    ];
+    const languages = [...new Set(members.map((member) => member.language))];
 
     const groupingReason =
       members.length === 1
@@ -558,11 +495,7 @@ export async function runFusion() {
             : "");
 
     // Attach social posts as separate, unverified evidence.
-    const socialEvidence = matchSocialPosts(
-      social.posts,
-      social.embeddings,
-      members,
-    );
+    const socialEvidence = matchSocialPosts(social.posts, social.embeddings, members);
 
     socialPostsMatched += socialEvidence.length;
 
@@ -577,48 +510,47 @@ export async function runFusion() {
       })),
     });
 
-    const { data: inserted, error: insertError } =
-      await supabaseAdmin
-        .from("incidents")
-        .insert({
-          hazard_type: hazardType,
-          first_reported_at: first,
-          last_reported_at: last,
-          latitude,
-          longitude,
-          report_count: members.length,
-          status: status.status,
-          severity: severity.band,
-          severity_score: severity.score,
-          confidence: confidence.score,
-          evidence: {
-            grouping_reason: groupingReason,
-            status_reason: status.reason,
-            severity_explanation: severity.explanation,
-            semantic_mean: semantic,
-            max_distance_km: maxDistanceKm,
-            max_minutes_apart: maxMinutesApart,
-            languages,
-            pair_count: inner.length,
-            checklist: confidence.evidence,
-            thresholds: {
-              link_threshold: FUSION.linkThreshold,
-              max_distance_km: FUSION.maxDistanceKm,
-              max_time_gap_minutes: FUSION.maxTimeGapMinutes,
-              min_raw_cosine: FUSION.minRawCosine,
-              weights: FUSION.weights,
-            },
-            embedding_model: EMBEDDING.model,
-            social_match_thresholds: {
-              min_raw_cosine: FUSION.minRawCosine,
-              max_time_gap_minutes: SOCIAL_MATCH.maxTimeGapMinutes,
-              location_status: "unavailable",
-            },
-            social_media_posts: socialEvidence,
+    const { data: inserted, error: insertError } = await supabaseAdmin
+      .from("incidents")
+      .insert({
+        hazard_type: hazardType,
+        first_reported_at: first,
+        last_reported_at: last,
+        latitude,
+        longitude,
+        report_count: members.length,
+        status: status.status,
+        severity: severity.band,
+        severity_score: severity.score,
+        confidence: confidence.score,
+        evidence: {
+          grouping_reason: groupingReason,
+          status_reason: status.reason,
+          severity_explanation: severity.explanation,
+          semantic_mean: semantic,
+          max_distance_km: maxDistanceKm,
+          max_minutes_apart: maxMinutesApart,
+          languages,
+          pair_count: inner.length,
+          checklist: confidence.evidence,
+          thresholds: {
+            link_threshold: FUSION.linkThreshold,
+            max_distance_km: FUSION.maxDistanceKm,
+            max_time_gap_minutes: FUSION.maxTimeGapMinutes,
+            min_raw_cosine: FUSION.minRawCosine,
+            weights: FUSION.weights,
           },
-        } as never)
-        .select("id")
-        .single();
+          embedding_model: EMBEDDING.model,
+          social_match_thresholds: {
+            min_raw_cosine: FUSION.minRawCosine,
+            max_time_gap_minutes: SOCIAL_MATCH.maxTimeGapMinutes,
+            location_status: "unavailable",
+          },
+          social_media_posts: socialEvidence,
+        },
+      } as never)
+      .select("id")
+      .single();
 
     if (insertError) throw new Error(insertError.message);
 

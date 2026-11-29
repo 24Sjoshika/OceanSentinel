@@ -38,20 +38,20 @@ function IncidentsPage() {
   const analysis = useMutation({
     mutationFn: () => runAnalysis(),
 
-onSuccess: (result) => {
-  toast.success(
-    `Analysis complete — ${result.reportsAnalysed} reports, ${result.embeddingsCreated} new embeddings, ${result.incidents} incidents.`
-  );
+    onSuccess: (result) => {
+      toast.success(
+        `Analysis complete — ${result.reportsAnalysed} reports, ${result.embeddingsCreated} new embeddings, ${result.incidents} incidents.`,
+      );
 
-  toast.info(
-    `Bluesky: ${result.socialPostsAnalysed ?? "not returned"} posts analysed, ${
-      result.socialPostsMatched ?? "not returned"
-    } matched to incidents.`
-  );
+      toast.info(
+        `Bluesky: ${result.socialPostsAnalysed ?? "not returned"} posts analysed, ${
+          result.socialPostsMatched ?? "not returned"
+        } matched to incidents.`,
+      );
 
-  void queryClient.invalidateQueries({ queryKey: ["incidents"] });
-  void queryClient.invalidateQueries({ queryKey: ["reports"] });
-},
+      void queryClient.invalidateQueries({ queryKey: ["incidents"] });
+      void queryClient.invalidateQueries({ queryKey: ["reports"] });
+    },
 
     onError: (err: Error) => toast.error(err.message),
   });

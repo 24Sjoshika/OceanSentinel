@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { Waves, Menu } from "lucide-react";
 import { useState } from "react";
 
-
 const NAV = [
   { to: "/", label: "Home" },
   { to: "/report", label: "Report Hazard" },
@@ -11,7 +10,6 @@ const NAV = [
   { to: "/map", label: "Incident Map" },
   { to: "/social-media", label: "Social Media" },
 ] as const;
-
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);

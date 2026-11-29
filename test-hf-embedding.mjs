@@ -1,4 +1,3 @@
-
 const token = process.env.HF_TOKEN;
 
 if (!token) {
@@ -9,7 +8,7 @@ const model = "google/embeddinggemma-300m";
 
 const texts = [
   "An oily film is floating on the seawater near the beach.",
-  "ಸಮುದ್ರದ ನೀರಿನ ಮೇಲೆ ಎಣ್ಣೆಯ ಪದರ ತೇಲುತ್ತಿದೆ."
+  "ಸಮುದ್ರದ ನೀರಿನ ಮೇಲೆ ಎಣ್ಣೆಯ ಪದರ ತೇಲುತ್ತಿದೆ.",
 ];
 
 const response = await fetch(
@@ -18,12 +17,12 @@ const response = await fetch(
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json"
+      "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      inputs: texts.map(text => `task: clustering | query: ${text}`)
-    })
-  }
+      inputs: texts.map((text) => `task: clustering | query: ${text}`),
+    }),
+  },
 );
 
 const resultText = await response.text();
@@ -41,7 +40,7 @@ const vectors = Array.isArray(result) ? result : result.embeddings;
 if (
   !Array.isArray(vectors) ||
   vectors.length !== 2 ||
-  !vectors.every(v => Array.isArray(v) && v.length === 768)
+  !vectors.every((v) => Array.isArray(v) && v.length === 768)
 ) {
   throw new Error("Unexpected embedding response or vector dimensions.");
 }

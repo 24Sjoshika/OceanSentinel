@@ -1,13 +1,9 @@
-
 /**
  * Client-side types and query options for Phase 2 incidents.
  */
 
 import { queryOptions } from "@tanstack/react-query";
-import {
-  getIncidentDetail,
-  listIncidents,
-} from "@/lib/incidents.functions";
+import { getIncidentDetail, listIncidents } from "@/lib/incidents.functions";
 import type { EvidenceItem } from "@/lib/services/confidence";
 import type { Report } from "@/lib/reports";
 
@@ -22,7 +18,7 @@ export type SocialMediaEvidence = {
   semantic_similarity: number;
   verification_status: "unverified";
   time_difference_minutes: number;
-location_status: "unavailable";
+  location_status: "unavailable";
 };
 
 export type IncidentEvidence = {

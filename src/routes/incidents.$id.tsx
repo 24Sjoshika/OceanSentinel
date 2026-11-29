@@ -1,4 +1,3 @@
-
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ExternalLink, Loader2, Minus } from "lucide-react";
@@ -35,9 +34,7 @@ export const Route = createFileRoute("/incidents/$id")({
 
 function IncidentDetail() {
   const { id } = Route.useParams();
-  const { data, isLoading, isError, error } = useQuery(
-    incidentDetailQuery(Number(id)),
-  );
+  const { data, isLoading, isError, error } = useQuery(incidentDetailQuery(Number(id)));
 
   if (isLoading) {
     return (
@@ -67,8 +64,8 @@ function IncidentDetail() {
     return (
       <div className="mx-auto max-w-5xl px-4 py-10">
         <div className="panel p-6 text-sm text-muted-foreground">
-          Incident INC-{id} no longer exists. Analysis rebuilds incidents, so
-          the identifier may have changed —{" "}
+          Incident INC-{id} no longer exists. Analysis rebuilds incidents, so the identifier may
+          have changed —{" "}
           <Link to="/incidents" className="text-primary hover:underline">
             back to all incidents
           </Link>
@@ -92,8 +89,7 @@ function IncidentDetail() {
         <div>
           <h1 className="text-3xl font-bold">Incident INC-{incident.id}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {hazardLabel(incident.hazard_type)} · {incident.report_count} citizen
-            report(s) ·{" "}
+            {hazardLabel(incident.hazard_type)} · {incident.report_count} citizen report(s) ·{" "}
             {formatCoords(incident.latitude, incident.longitude)}
           </p>
         </div>
@@ -101,9 +97,7 @@ function IncidentDetail() {
       </div>
 
       <section className="panel mt-6 p-6">
-        <h2 className="font-display text-lg font-semibold">
-          Incident information
-        </h2>
+        <h2 className="font-display text-lg font-semibold">Incident information</h2>
         <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Info label="Hazard type" value={hazardLabel(incident.hazard_type)} />
           <Info label="Status indicator" value={incident.status} />
@@ -131,46 +125,34 @@ function IncidentDetail() {
           <Info
             label="Languages"
             value={
-              (evidence.languages ?? [])
-                .map((language) => languageLabel(language))
-                .join(", ") || "—"
+              (evidence.languages ?? []).map((language) => languageLabel(language)).join(", ") ||
+              "—"
             }
           />
         </dl>
         <p className="mt-4 text-xs text-muted-foreground">
-          Status and severity are application-level indicators produced by this
-          prototype, not an official emergency classification.{" "}
-          {evidence.status_reason}
+          Status and severity are application-level indicators produced by this prototype, not an
+          official emergency classification. {evidence.status_reason}
         </p>
       </section>
 
       <section className="panel mt-6 p-6">
-        <h2 className="font-display text-lg font-semibold">
-          Why these reports were grouped
-        </h2>
+        <h2 className="font-display text-lg font-semibold">Why these reports were grouped</h2>
         <p className="mt-3 text-sm">{evidence.grouping_reason}</p>
         <dl className="mt-4 grid gap-4 sm:grid-cols-3">
-          <Info
-            label="Mean semantic similarity"
-            value={percent(evidence.semantic_mean)}
-          />
+          <Info label="Mean semantic similarity" value={percent(evidence.semantic_mean)} />
           <Info
             label="Widest separation"
             value={`${(evidence.max_distance_km ?? 0).toFixed(2)} km`}
           />
-          <Info
-            label="Widest time gap"
-            value={formatMinutes(evidence.max_minutes_apart ?? 0)}
-          />
+          <Info label="Widest time gap" value={formatMinutes(evidence.max_minutes_apart ?? 0)} />
         </dl>
         <p className="mt-4 text-xs text-muted-foreground">
-          Rules applied: distance ≤ {FUSION.maxDistanceKm} km, time gap ≤{" "}
-          {FUSION.maxTimeGapMinutes} minutes, raw cosine ≥{" "}
-          {FUSION.minRawCosine}, then a weighted score (semantic{" "}
-          {FUSION.weights.semantic}, location {FUSION.weights.location}, time{" "}
-          {FUSION.weights.time}) above {FUSION.linkThreshold}. Semantic
-          similarity comes from the multilingual embedding model{" "}
-          <code>{evidence.embedding_model ?? EMBEDDING.model}</code>.
+          Rules applied: distance ≤ {FUSION.maxDistanceKm} km, time gap ≤ {FUSION.maxTimeGapMinutes}{" "}
+          minutes, raw cosine ≥ {FUSION.minRawCosine}, then a weighted score (semantic{" "}
+          {FUSION.weights.semantic}, location {FUSION.weights.location}, time {FUSION.weights.time})
+          above {FUSION.linkThreshold}. Semantic similarity comes from the multilingual embedding
+          model <code>{evidence.embedding_model ?? EMBEDDING.model}</code>.
         </p>
       </section>
 
@@ -187,22 +169,19 @@ function IncidentDetail() {
                 <Minus className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               )}
               <span className={item.met ? "" : "text-muted-foreground"}>
-                {item.label} —{" "}
-                <span className="text-muted-foreground">{item.detail}</span>
+                {item.label} — <span className="text-muted-foreground">{item.detail}</span>
               </span>
             </li>
           ))}
         </ul>
         <p className="mt-4 text-xs text-muted-foreground">
-          {evidence.severity_explanation} Image evidence is not part of the
-          score yet — image analysis arrives in Phase 3.
+          {evidence.severity_explanation} Image evidence is not part of the score yet — image
+          analysis arrives in Phase 3.
         </p>
       </section>
 
       <section className="panel mt-6 p-6">
-        <h2 className="font-display text-lg font-semibold">
-          Five-minute report growth
-        </h2>
+        <h2 className="font-display text-lg font-semibold">Five-minute report growth</h2>
         <div className="mt-4">
           <GrowthChart reportedAt={reports.map((report) => report.reported_at)} />
         </div>
@@ -256,23 +235,17 @@ function IncidentDetail() {
 
         {socialPosts.length === 0 ? (
           <div className="panel mt-4 p-5 text-sm text-muted-foreground">
-            No matching Bluesky posts are attached to this incident. Run
-            analysis again to refresh social-media evidence, or check other
-            incidents.
+            No matching Bluesky posts are attached to this incident. Run analysis again to refresh
+            social-media evidence, or check other incidents.
           </div>
         ) : (
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {socialPosts.map((post) => (
-              <article
-                key={post.uri}
-                className="panel flex flex-col gap-3 p-4"
-              >
+              <article key={post.uri} className="panel flex flex-col gap-3 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold">{post.author}</p>
-                    <p className="text-xs text-muted-foreground">
-                      @{post.handle}
-                    </p>
+                    <p className="text-xs text-muted-foreground">@{post.handle}</p>
                   </div>
                   <span className="rounded-full border border-border px-2 py-1 text-xs">
                     Unverified
@@ -282,26 +255,19 @@ function IncidentDetail() {
                 <p className="break-words text-sm">{post.text}</p>
 
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span>
-                    Semantic similarity:{" "}
-                    {(post.semantic_similarity * 100).toFixed(1)}%
-                  </span>
+                  <span>Semantic similarity: {(post.semantic_similarity * 100).toFixed(1)}%</span>
                   <span>{new Date(post.created_at).toLocaleString()}</span>
                 </div>
 
                 <div className="space-y-1 border-t border-border pt-3">
                   <p className="text-sm text-muted-foreground">
-                    <span className="font-medium text-foreground">
-                      Time difference:
-                    </span>{" "}
+                    <span className="font-medium text-foreground">Time difference:</span>{" "}
                     {typeof post.time_difference_minutes === "number"
                       ? formatMinutes(post.time_difference_minutes)
                       : "Not available — rerun analysis"}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    <span className="font-medium text-foreground">
-                      Location verification:
-                    </span>{" "}
+                    <span className="font-medium text-foreground">Location verification:</span>{" "}
                     {post.location_status === "unavailable"
                       ? "Unavailable — the post has no verified coordinates"
                       : "Not verified"}
@@ -329,9 +295,7 @@ function IncidentDetail() {
 function Info({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs tracking-wide text-muted-foreground uppercase">
-        {label}
-      </dt>
+      <dt className="text-xs tracking-wide text-muted-foreground uppercase">{label}</dt>
       <dd className="mt-1 text-sm font-medium capitalize">{value}</dd>
     </div>
   );

@@ -1,14 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import {
-  Crosshair,
-  Loader2,
-  CheckCircle2,
-  AlertTriangle,
-  Mic,
-  MicOff,
-} from "lucide-react";
+import { Crosshair, Loader2, CheckCircle2, AlertTriangle, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 import {
   LANGUAGES,
@@ -52,6 +45,34 @@ const speechLocales: Record<string, string> = {
   or: "or-IN",
 };
 
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+type SpeechRecognitionResultLike = ArrayLike<SpeechRecognitionAlternativeLike>;
+
+interface SpeechRecognitionEventLike {
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: Event) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+type SpeechRecognitionWindow = Window & {
+  SpeechRecognition?: SpeechRecognitionConstructor;
+  webkitSpeechRecognition?: SpeechRecognitionConstructor;
+};
+
 function ReportPage() {
   const queryClient = useQueryClient();
   const [description, setDescription] = useState("");
@@ -62,7 +83,7 @@ function ReportPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [locating, setLocating] = useState(false);
   const [listening, setListening] = useState(false);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const [created, setCreated] = useState<Report | null>(null);
 
   const mutation = useMutation({
@@ -86,10 +107,9 @@ function ReportPage() {
   function toggleVoice() {
     if (typeof window === "undefined") return;
 
-    const browserWindow = window as any;
+    const browserWindow = window as SpeechRecognitionWindow;
     const SpeechRecognition =
-      browserWindow.SpeechRecognition ||
-      browserWindow.webkitSpeechRecognition;
+      browserWindow.SpeechRecognition || browserWindow.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
       toast.error("Voice input isn't supported in this browser. Please type your report.");
@@ -105,21 +125,18 @@ function ReportPage() {
 
     const recognition = new SpeechRecognition();
     recognition.lang =
-      speechLocales[language] ||
-      (language.includes("-") ? language : `${language}-IN`);
+      speechLocales[language] || (language.includes("-") ? language : `${language}-IN`);
     recognition.continuous = true;
     recognition.interimResults = false;
 
-    recognition.onresult = (event: any) => {
+    recognition.onresult = (event) => {
       const transcript = Array.from(event.results)
-        .map((result: any) => result[0].transcript)
+        .map((result) => result[0].transcript)
         .join(" ")
         .trim();
 
       if (transcript) {
-        setDescription((current) =>
-          `${current}${current.trim() ? " " : ""}${transcript}`,
-        );
+        setDescription((current) => `${current}${current.trim() ? " " : ""}${transcript}`);
       }
     };
 
@@ -228,11 +245,7 @@ function ReportPage() {
             onClick={toggleVoice}
             className="inline-flex items-center gap-2 rounded-lg border border-[#24414b] bg-[#031923] px-4 py-2 text-sm text-[#42c6bd] transition-colors hover:bg-[#12313c]"
           >
-            {listening ? (
-              <MicOff className="size-4" />
-            ) : (
-              <Mic className="size-4" />
-            )}
+            {listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
             {listening ? "Stop listening" : "Speak description"}
           </button>
           <span className="text-xs text-muted-foreground">

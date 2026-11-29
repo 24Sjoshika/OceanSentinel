@@ -1,4 +1,3 @@
-
 /**
  * Phase 2 — multilingual text representation (server only).
  *
@@ -11,11 +10,7 @@
  * or modify the submitted complaint.
  */
 
-import {
-  EMBEDDING,
-  HAZARD_TYPES,
-  type HazardType,
-} from "@/lib/fusion-config";
+import { EMBEDDING, HAZARD_TYPES, type HazardType } from "@/lib/fusion-config";
 import { cosineSimilarity } from "./similarity";
 
 const GEMINI_ENDPOINT =
@@ -24,9 +19,7 @@ const GEMINI_ENDPOINT =
 const BATCH_SIZE = 16;
 
 function l2Normalize(vector: number[]): number[] {
-  const norm = Math.sqrt(
-    vector.reduce((sum, value) => sum + value * value, 0),
-  );
+  const norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0));
 
   if (!Number.isFinite(norm) || norm === 0) {
     throw new Error("Gemini returned an invalid embedding vector.");
@@ -39,9 +32,7 @@ async function requestOneEmbedding(text: string): Promise<number[]> {
   const apiKey = process.env["GEMINI_API_KEY"];
 
   if (!apiKey) {
-    throw new Error(
-      "Gemini API key is missing. Check GEMINI_API_KEY in your server environment.",
-    );
+    throw new Error("Gemini API key is missing. Check GEMINI_API_KEY in your server environment.");
   }
 
   const response = await fetch(GEMINI_ENDPOINT, {
@@ -80,28 +71,19 @@ async function requestOneEmbedding(text: string): Promise<number[]> {
 
   if (!response.ok) {
     const details = (await response.text()).slice(0, 300);
-    throw new Error(
-      `Gemini embedding request failed (${response.status}): ${details}`,
-    );
+    throw new Error(`Gemini embedding request failed (${response.status}): ${details}`);
   }
 
   const payload: unknown = await response.json();
 
-  const values = (
-    payload as { embedding?: { values?: unknown } }
-  )?.embedding?.values;
+  const values = (payload as { embedding?: { values?: unknown } })?.embedding?.values;
 
   if (
     !Array.isArray(values) ||
     values.length !== EMBEDDING.dimensions ||
-    !values.every(
-      (value) =>
-        typeof value === "number" && Number.isFinite(value),
-    )
+    !values.every((value) => typeof value === "number" && Number.isFinite(value))
   ) {
-    throw new Error(
-      `Gemini did not return a valid ${EMBEDDING.dimensions}-dimensional embedding.`,
-    );
+    throw new Error(`Gemini did not return a valid ${EMBEDDING.dimensions}-dimensional embedding.`);
   }
 
   return l2Normalize(values as number[]);
@@ -149,21 +131,16 @@ const HAZARD_DESCRIPTORS: Record<HazardType, string> = {
   coastal_erosion:
     "Coastal erosion: the beach or shoreline is being worn away, sand loss and collapsing coastal embankments.",
 
-  other:
-    "An ocean or coastal hazard that does not match the known categories.",
+  other: "An ocean or coastal hazard that does not match the known categories.",
 };
 
-let descriptorCache:
-  | { type: HazardType; vector: number[] }[]
-  | null = null;
+let descriptorCache: { type: HazardType; vector: number[] }[] | null = null;
 
 async function hazardVectors() {
   if (descriptorCache) return descriptorCache;
 
   const types = [...HAZARD_TYPES];
-  const vectors = await embedTexts(
-    types.map((type) => HAZARD_DESCRIPTORS[type]),
-  );
+  const vectors = await embedTexts(types.map((type) => HAZARD_DESCRIPTORS[type]));
 
   descriptorCache = types.map((type, index) => ({
     type,
@@ -176,9 +153,7 @@ async function hazardVectors() {
 /** Finds the nearest hazard category for a complaint embedding. */
 export async function classifyHazard(embedding: number[]) {
   if (embedding.length !== EMBEDDING.dimensions) {
-    throw new Error(
-      "Cannot classify an embedding with the wrong dimensions.",
-    );
+    throw new Error("Cannot classify an embedding with the wrong dimensions.");
   }
 
   const descriptors = await hazardVectors();

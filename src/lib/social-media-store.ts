@@ -1,4 +1,3 @@
-
 import { useSyncExternalStore } from "react";
 import type { fetchBlueskyPosts } from "@/lib/incidents.functions";
 

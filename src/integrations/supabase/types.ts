@@ -65,6 +65,7 @@ export type Database = {
       reports: {
         Row: {
           analyzed_at: string | null;
+          admin_remarks: string | null;
           created_at: string;
           description: string;
           embedding: string | null;
@@ -86,6 +87,7 @@ export type Database = {
         };
         Insert: {
           analyzed_at?: string | null;
+          admin_remarks?: string | null;
           created_at?: string;
           description: string;
           embedding?: string | null;
@@ -107,6 +109,7 @@ export type Database = {
         };
         Update: {
           analyzed_at?: string | null;
+          admin_remarks?: string | null;
           created_at?: string;
           description?: string;
           embedding?: string | null;

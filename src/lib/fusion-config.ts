@@ -1,4 +1,3 @@
-
 /**
  * Phase 2 configuration — every threshold, weight and window used by the
  * incident-fusion pipeline lives here so the behaviour can be tuned in one

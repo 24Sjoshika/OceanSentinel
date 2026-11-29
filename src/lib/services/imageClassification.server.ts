@@ -1,7 +1,4 @@
-import {
-  InferenceClient,
-  InferenceClientProviderApiError,
-} from "@huggingface/inference";
+import { InferenceClient, InferenceClientProviderApiError } from "@huggingface/inference";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { MAX_IMAGE_BYTES, IMAGE_BUCKET } from "@/lib/reports";
 import {
@@ -139,9 +136,7 @@ export async function classifyReportImage(reportId: number) {
       if (
         error.httpResponse.status === 402 ||
         error.httpResponse.status === 403 ||
-        /credit|billing|payment required|permission denied|access denied/i.test(
-          providerFailure,
-        )
+        /credit|billing|payment required|permission denied|access denied/i.test(providerFailure)
       ) {
         throw new Error("AI image analysis unavailable — provider credits required.");
       }
