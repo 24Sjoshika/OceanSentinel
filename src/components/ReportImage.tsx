@@ -1,13 +1,16 @@
+import { ImageHazardPrediction } from "./ImageHazardPrediction";
 import { useQuery } from "@tanstack/react-query";
 import { ImageOff } from "lucide-react";
 import { signedImageUrl } from "@/lib/reports";
 
 export function ReportImage({
   path,
+  showPrediction = false,
   alt,
   className,
 }: {
   path: string;
+  showPrediction?: boolean;
   alt: string;
   className?: string;
 }) {
@@ -27,5 +30,13 @@ export function ReportImage({
 
   if (!data) return <div className={`animate-pulse bg-muted ${className ?? ""}`} />;
 
-  return <img src={data} alt={alt} loading="lazy" className={className} />;
+  const image = <img src={data} alt={alt} loading="lazy" className={className} />;
+  if (!showPrediction) return image;
+
+  return (
+    <div className="w-24 shrink-0">
+      {image}
+      <ImageHazardPrediction key={data} source={data} />
+    </div>
+  );
 }
