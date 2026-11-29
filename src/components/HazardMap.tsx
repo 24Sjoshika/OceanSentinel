@@ -37,7 +37,7 @@ export default function HazardMap({ reports, incidents, layer }: Props) {
       <MapContainer center={center} zoom={anchor ? 7 : 5} className="size-full">
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>'
-          url={`https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=${import.meta.env.VITE_CARTO_API_KEY}`}
+          url={`https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=${import.meta.env["VITE_CARTO_API_KEY"]}`}
           subdomains="abcd"
           maxZoom={20}
         />
