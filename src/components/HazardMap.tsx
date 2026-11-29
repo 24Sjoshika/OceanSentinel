@@ -1,7 +1,11 @@
 import "leaflet/dist/leaflet.css";
 import { useState } from "react";
-import { CircleMarker, GeoJSON, MapContainer, Popup, TileLayer } from "react-leaflet";
-import type { FeatureCollection } from "geojson";
+import { divIcon } from "leaflet";
+import {
+  CircleMarker, GeoJSON, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents,
+} from "react-leaflet";
+import type { FeatureCollection, MultiLineString } from "geojson";
+import worldContext from "@/assets/world-context.json";
 import worldLand from "@/assets/world-land.json";
 import { Link } from "@tanstack/react-router";
 import { formatCoords, languageLabel, type Report } from "@/lib/reports";
@@ -27,6 +31,41 @@ const LAND_STYLE = {
   fillOpacity: 1,
 };
 const REPORT_COLOR = "oklch(0.72 0.115 184)";
+
+const PLACE_ANCHOR = divIcon({ className: "basemap-place-anchor", iconSize: [0, 0] });
+
+function BasemapLabels() {
+  const map = useMap();
+  const [view, setView] = useState(() => ({ bounds: map.getBounds(), zoom: map.getZoom() }));
+  useMapEvents({
+    moveend: () => setView({ bounds: map.getBounds(), zoom: map.getZoom() }),
+  });
+
+  const occupied: { x: number; y: number }[] = [];
+  const labels = [];
+  for (const place of worldContext.places) {
+    const position: [number, number] = [place.lat, place.lng];
+    if (place.zoom > view.zoom || (place.country && view.zoom > 7) || !view.bounds.contains(position)) {
+      continue;
+    }
+    const pixel = map.latLngToContainerPoint(position);
+    if (occupied.some(({ x, y }) => Math.abs(x - pixel.x) < 110 && Math.abs(y - pixel.y) < 22)) {
+      continue;
+    }
+    occupied.push(pixel);
+    labels.push(
+      <Marker key={`${place.name}-${place.lat}-${place.lng}`} position={position} icon={PLACE_ANCHOR}
+        interactive={false} keyboard={false}>
+        <Tooltip permanent interactive={false} direction="center" opacity={1}
+          className={`basemap-label ${place.country ? "basemap-country" : ""}`}>
+          {place.name}
+        </Tooltip>
+      </Marker>,
+    );
+    if (labels.length === 35) break;
+  }
+  return <>{labels}</>;
+}
 
 function incidentColor(severity: string) {
   switch (severity) {
@@ -65,12 +104,20 @@ export default function HazardMap({ reports, incidents, layer }: Props) {
             url={`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_KEY ?? "")}`}
           />
         ) : (
-          <GeoJSON
-            attribution='<a href="https://www.naturalearthdata.com/">Natural Earth</a>'
-            data={worldLand as FeatureCollection}
-            interactive={false}
-            style={LAND_STYLE}
-          />
+          <>
+            <GeoJSON
+              attribution='<a href="https://www.naturalearthdata.com/">Natural Earth</a>'
+              data={worldLand as FeatureCollection}
+              interactive={false}
+              style={LAND_STYLE}
+            />
+            <GeoJSON
+              data={worldContext.borders as MultiLineString}
+              interactive={false}
+              style={{ className: "basemap-border", color: "#a3b8c1", weight: 1, opacity: 0.75 }}
+            />
+            <BasemapLabels />
+          </>
         )}
 
         {layer === "reports" &&

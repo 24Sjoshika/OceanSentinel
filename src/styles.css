@@ -205,3 +205,26 @@
     color: var(--color-muted-foreground);
   }
 }
+
+/* Labels on the bundled basemap stay legible without intercepting marker clicks. */
+.leaflet-tooltip.basemap-label {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #ecf7fb;
+  font-size: 11px;
+  font-weight: 600;
+  text-shadow: 0 1px 3px #071c28, 1px 0 2px #071c28, -1px 0 2px #071c28;
+  pointer-events: none;
+}
+
+.leaflet-tooltip.basemap-label::before {
+  display: none;
+}
+
+.leaflet-tooltip.basemap-country {
+  color: #b5d0da;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
