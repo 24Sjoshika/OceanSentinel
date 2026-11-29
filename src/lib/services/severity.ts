@@ -1,35 +1,29 @@
-/**
- * Phase 2 — prototype severity indicator for an incident.
- *
- * Deliberately rule-based and transparent: a hazard-type weight combined with
- * how many independent citizens reported the same event. No model is involved,
- * and this is an application-level indicator, not an official classification.
- * Phase 3 will feed image evidence into the same function.
- */
-
-import { SEVERITY } from "@/lib/fusion-config";
+import model from "../models/severity.json";
 
 export type SeverityBand = "critical" | "high" | "moderate" | "low";
 
-export function severityFor(hazardType: string, reportCount: number) {
-  const hazard = SEVERITY.hazardWeight[hazardType] ?? SEVERITY.hazardWeight["unknown"] ?? 0.4;
-  const volume = Math.min(1, reportCount / SEVERITY.volumeSaturation);
-  const score = SEVERITY.weights.hazard * hazard + SEVERITY.weights.volume * volume;
-
-  const band: SeverityBand =
-    score >= SEVERITY.bands.critical
-      ? "critical"
-      : score >= SEVERITY.bands.high
-        ? "high"
-        : score >= SEVERITY.bands.moderate
-          ? "moderate"
-          : "low";
+export function severityFor(hazardType: string, reportCount: number, growthDelta = 0) {
+  const weight = Object.hasOwn(model.hazardWeights, hazardType)
+    ? model.hazardWeights[hazardType as keyof typeof model.hazardWeights]
+    : model.hazardWeights.other;
+  const volume = Math.max(0, Math.min(reportCount, model.reportCap)) / model.reportCap;
+  const growth = Math.max(-model.growthCap, Math.min(growthDelta, model.growthCap)) /
+    model.growthCap;
+  const logits = model.weights.map(
+    ([hazard, reports, recent], index) =>
+      hazard! * weight + reports! * volume + recent! * growth + model.bias[index]!,
+  );
+  const maximum = Math.max(...logits);
+  const masses = logits.map((value) => Math.exp(value - maximum));
+  const total = masses.reduce((sum, mass) => sum + mass, 0);
+  const score = masses.reduce((sum, mass, index) => sum + mass * index, 0) /
+    (total * (model.bands.length - 1));
 
   return {
     score,
-    band,
+    band: model.bands[logits.indexOf(maximum)] as SeverityBand,
     explanation:
-      `Hazard-type weight ${(hazard * 100).toFixed(0)}% (weighted ${SEVERITY.weights.hazard}) ` +
-      `combined with ${reportCount} corroborating report(s) (weighted ${SEVERITY.weights.volume}).`,
+      `Synthetic-data severity model using hazard type, ${reportCount} report(s), ` +
+      `and a ${growthDelta >= 0 ? "+" : ""}${growthDelta} change between the latest five-minute windows.`,
   };
 }
