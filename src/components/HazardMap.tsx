@@ -11,6 +11,7 @@ type Props = {
   layer: "incidents" | "reports";
 };
 
+const CARTO_KEY = import.meta.env["VITE_CARTO_BASEMAPS_KEY"]?.trim();
 const REPORT_COLOR = "oklch(0.72 0.115 184)";
 
 function incidentColor(severity: string) {
@@ -33,12 +34,19 @@ export default function HazardMap({ reports, incidents, layer }: Props) {
     : [13.0827, 80.2707];
 
   return (
-    <div className="map-shell h-[70vh] min-h-[420px] w-full overflow-hidden rounded-xl border border-border">
+    <div className="map-shell relative h-[70vh] min-h-[420px] w-full overflow-hidden rounded-xl border border-border">
+      {!CARTO_KEY && (
+        <p role="status" className="absolute left-12 top-3 z-[500] rounded bg-background px-3 py-2 text-sm">
+          The CARTO basemap is unavailable. Hazard markers can still be displayed.
+        </p>
+      )}
       <MapContainer center={center} zoom={anchor ? 7 : 5} className="size-full">
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        {CARTO_KEY && (
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attribution/">CARTO</a>'
+            url={`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_KEY)}`}
+          />
+        )}
 
         {layer === "reports" &&
           reports.map((report) => (

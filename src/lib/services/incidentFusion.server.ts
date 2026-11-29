@@ -18,13 +18,10 @@
  * every time, so the grouping always matches the current data and thresholds.
  */
 
-import { FUSION } from "@/lib/fusion-config";
+import { EMBEDDING, FUSION } from "@/lib/fusion-config";
 import { relatedness } from "./similarity";
-import { severityFor } from "./severity";
-import { confidenceFor, formatMinutes } from "./confidence";
-import { growthSummary, statusFor } from "./monitoring";
+import { confidenceFor, formatMinutes, growthSummary, severityFor, statusFor } from "./incidentMetrics";
 import { classifyHazard, embedTexts } from "./nlp.server";
-import { EMBEDDING } from "@/lib/fusion-config";
 
 type Row = {
   id: number;
@@ -202,8 +199,8 @@ export async function runFusion() {
     const timeFactor =
       inner.length === 0 ? 0 : Math.max(0, 1 - maxMinutesApart / FUSION.maxTimeGapMinutes);
 
-    const severity = severityFor(hazardType, members.length);
     const growth = growthSummary(members.map((m) => m.reportedAt));
+    const severity = severityFor(hazardType, members.length, growth.delta);
     const status = statusFor({
       reportCount: members.length,
       growthDelta: growth.delta,

@@ -1,262 +1,56 @@
-# OceanSentinel — Phases 1 & 2
+# OceanSentinel
 
-An AI-ready web platform for multisource ocean-hazard detection and monitoring.
+OceanSentinel collects multilingual coastal hazard reports and shows them in a dashboard and on a map. Incident analysis groups nearby, semantically related reports and estimates their severity. The report form and dashboard also let users classify hazard photos.
 
-- **Phase 1 — core platform:** multilingual citizen reporting, safe image upload, a
-  reports dashboard, a spatial database and an interactive GIS map.
-- **Phase 2 — incident intelligence:** real multilingual embeddings, grouping of
-  related reports into incidents, severity, explainable confidence, incident status
-  evolution, five-minute report-growth monitoring and incident map markers.
+## Run locally
 
-Image classification and social-media ingestion are not implemented yet (Phases 3–4).
+Requires Node.js 22.12 or later. Copy [`.env.example`](.env.example) to `.env` next to `package.json`. Use the project URL and publishable key from the same Supabase project in both the browser and server settings. The server-only Supabase key is used for incident analysis and the Lovable key is used for new report embeddings.
 
-## Stack actually used in this deployment
+If you are connecting a fresh Supabase project, apply the migrations in `supabase/migrations/` before testing reports and photo uploads. For hosted deployments, set the variables in the hosting dashboard. Set [`VITE_CARTO_BASEMAPS_KEY`](https://carto.com/basemaps/apikey/) before building so the browser can load CARTO Voyager map tiles.
 
-This project runs on the Lovable stack, which hosts a React frontend and a
-managed PostgreSQL + PostGIS backend together. The Python/FastAPI process from
-the original brief is replaced by TypeScript server-side data access against the
-same database, because the hosting environment runs a JavaScript server runtime.
-
-| Layer      | Technology                                             |
-| ---------- | ------------------------------------------------------ |
-| Frontend   | React 19, Vite, TanStack Router/Query, Tailwind CSS v4 |
-| Map / GIS  | Leaflet.js + react-leaflet, OpenStreetMap tiles        |
-| Backend    | TanStack Start server runtime (Lovable Cloud)          |
-| Database   | PostgreSQL 15 + PostGIS (`geography(Point,4326)`)      |
-| Storage    | Private object storage bucket for hazard photos        |
-| Validation | Client-side validators + database constraints          |
-
-## Data model
-
-`public.reports`
-
-| Column        | Type                   | Notes                               |
-| ------------- | ---------------------- | ----------------------------------- |
-| `id`          | bigserial              | Report ID shown in the UI           |
-| `description` | text                   | Complaint text                      |
-| `language`    | text                   | `en`, `hi`, `kn`, `te`, `ta`, …     |
-| `latitude`    | double precision       |                                     |
-| `longitude`   | double precision       |                                     |
-| `geom`        | geography(Point, 4326) | Filled by trigger from lat/lng      |
-| `image_path`  | text (nullable)        | Object-storage reference            |
-| `status`      | text                   | `pending` / `verified` / `resolved` |
-| `reported_at` | timestamptz            | Incident report time                |
-| `created_at`  | timestamptz            | Row creation time                   |
-
-Extensible on purpose: later phases add `severity`, `image_label`, `embedding`,
-`incident_id`, `confidence` and social-media evidence tables without touching the
-existing columns.
-
-Access rules: anyone may submit and read reports (public citizen reporting);
-updates and deletes are blocked from the app. Photos live in a private bucket and
-are shown through short-lived signed links.
-
-## Project structure
-
-```
-src/
-├── routes/
-│   ├── __root.tsx        # shell, nav, footer, metadata
-│   ├── index.tsx         # Home — "Report. Analyze. Monitor."
-│   ├── report.tsx        # Citizen report form
-│   ├── reports.tsx       # Reports dashboard + filters
-│   ├── map.tsx           # Leaflet incident map page
-│   └── about.tsx         # Architecture and phase roadmap
-├── components/
-│   ├── HazardMap.tsx     # Leaflet map (browser-only, lazy loaded)
-│   ├── ReportImage.tsx   # Signed-URL image preview
-│   ├── SiteHeader.tsx
-│   └── SiteFooter.tsx
-├── lib/
-│   ├── reports.ts        # Validation, insert, fetch, image upload
-│   └── services/         # Empty seams for Phases 2–4 (see its README)
-├── styles.css            # "Deep Ocean" design tokens
-└── integrations/supabase # Generated database client
-supabase/migrations/      # SQL schema history (PostGIS, table, policies)
+```sh
+npm ci
+npm run dev
 ```
 
-## Running it
+Open [localhost:8080](http://localhost:8080). Run `npm run build` to build for production.
 
-Dependencies install and the dev server runs automatically in Lovable. Locally:
+- **Report Hazard** accepts a description, language, coordinates and an optional JPG or PNG up to 5 MB. Photos are stored in a private bucket and viewed through expiring links.
+- **Incidents → Run analysis** embeds new descriptions and groups reports by meaning, distance and time. It saves severity, confidence and explanatory evidence. The detail page shows report growth and associated reports.
+- **Classify photo** runs the CNN in the browser for both selected and stored photos. The preview leaves the report data as entered and can return **Uncertain**.
 
-```bash
-npm install
-npm run dev      # http://localhost:8080
-npm run build    # production build
+## Code layout
+
+- `src/routes/` contains the TanStack Start pages and root layout. TanStack generates `src/routeTree.gen.ts` from these files.
+- `src/lib/services/` contains multilingual embedding, incident grouping, scoring and photo inference.
+- `src/lib/models/` contains the trained weights. App inference runs in JavaScript.
+- `ml/` contains the Python trainer and its synthetic severity dataset.
+- `supabase/migrations/` defines the PostGIS and pgvector schema, storage and access policies.
+
+## Train the models
+
+Use Python 3.11 from the repository root.
+
+```sh
+python -m pip install -r ml/requirements.txt
+python ml/train.py
 ```
 
-Database credentials are injected as environment variables
-(`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`). No secret is hard-coded,
-and no `.env` value needs to be created by hand.
+[severity.csv](ml/severity.csv) contains 1,600 simulated incidents with hazard type, report count, five-minute report growth and one of four severity bands. The logistic regression model uses 1,200 training rows and reached **84.4% balanced accuracy** on 400 held-out rows. The severity bands are prototype estimates derived from a simulated impact rubric.
 
-## Image upload safety
+The image trainer generates 1,520 stylized training scenes and 400 held-out scenes. Its two-layer CNN reached **99.5% balanced accuracy** on those synthetic images. Real-photo accuracy remains unmeasured.
 
-- Only `image/jpeg`, `image/jpg` and `image/png` are accepted.
-- Maximum size 5 MB, enforced in the form and by the storage bucket.
-- Filenames are regenerated (`YYYY-MM-DD/<timestamp>-<uuid>.<ext>`); the original
-  filename is never trusted.
-- Files are stored in a private bucket; the dashboard renders them via signed URLs.
+To train on labeled JPG or PNG photos, create `train/` and `test/` directories under a dataset directory. Each split needs these class folders:
 
-## Testing the first report
+```text
+oil_spill
+plastic_pollution
+high_waves
+coastal_flooding
+dead_marine_life
+coastal_erosion
+other
+no_visible_hazard
+```
 
-1. Open **Report Hazard**.
-2. Type a description (10+ characters), pick a language.
-3. Press **Use current location**, or type coordinates such as `13.0827` / `80.2707`.
-4. Optionally attach a JPG/PNG photo.
-5. Submit — a success panel shows the new report ID.
-6. Check **Reports** for the card and **Incident Map** for the marker.
-
-Invalid input is rejected in place: short description, non-numeric or
-out-of-range coordinates, wrong file type, oversized file.
-
----
-
-# Phase 2 — AI incident intelligence
-
-## Report vs incident
-
-A **report** is one citizen observation and is never modified or merged away. An
-**incident** is a potential real-world event that one or more reports describe. A
-report may exist with no incident until there is enough evidence; running analysis
-rebuilds the incident layer from the reports, so no report data is duplicated.
-
-## Database additions (non-destructive)
-
-`public.incidents`
-
-| Column                                   | Notes                                                  |
-| ---------------------------------------- | ------------------------------------------------------ |
-| `id`                                     | Incident ID shown as `INC-<id>`                        |
-| `hazard_type`                            | Majority hazard type of its reports                    |
-| `first_reported_at` / `last_reported_at` | Time range of the grouped reports                      |
-| `latitude` / `longitude` / `geom`        | Centroid of the grouped reports (PostGIS point)        |
-| `report_count`                           | Number of associated citizen reports                   |
-| `status`                                 | `emerging` / `growing` / `serious` / `critical`        |
-| `severity` / `severity_score`            | Band and 0–1 score                                     |
-| `confidence`                             | 0–1 explainable score                                  |
-| `evidence`                               | jsonb: grouping reason, factors, checklist, thresholds |
-| `created_at` / `updated_at`              |                                                        |
-
-Added to `public.reports`: `incident_id` (FK → incidents, `on delete set null`),
-`hazard_type`, `embedding vector(768)`, `embedding_model`, `analyzed_at`,
-`is_demo`. Phase 1 columns and rows are untouched. The `vector` extension
-(pgvector) is enabled for semantic storage.
-
-## Multilingual text representation — what actually runs
-
-Real multilingual sentence embeddings are computed by the hosted model
-`google/gemini-embedding-2` (768 dimensions, L2-normalised) through the Lovable AI
-gateway, from server-side code only. This is genuine cross-language semantic
-matching, not keyword matching: a Kannada plastic-waste complaint and its English
-equivalent score 0.90 cosine, while a nearby report about a different hazard peaks
-at 0.81. The original complaint text and the citizen's chosen language are always
-preserved; nothing is translated.
-
-Hazard type is derived the same way — each report is compared against short
-descriptors of the hazard categories in the same vector space, so typing works
-across languages too.
-
-The embedding call sits behind `src/lib/services/nlp.server.ts`, so a different
-model (self-hosted or otherwise) can be substituted by changing that file plus the
-`EMBEDDING` block in `src/lib/fusion-config.ts`.
-
-## Grouping algorithm (transparent prototype)
-
-`src/lib/services/incidentFusion.server.ts`, run by the **Run analysis** button:
-
-1. Load reports from the lookback window (`FUSION.lookbackHours`).
-2. Embed any report without an embedding (batched) and assign its hazard type.
-3. Compare every pair of reports:
-   - **Hard gates** — a pair is rejected outright if distance > `maxDistanceKm`,
-     time gap > `maxTimeGapMinutes`, or raw cosine < `minRawCosine`.
-   - **Scores** — semantic (cosine rescaled between `cosineFloor`/`cosineCeiling`),
-     location (linear decay over the distance gate), time (linear decay over the
-     time gate).
-   - **Combined relatedness** = weighted sum (`weights.semantic/location/time`).
-   - Pairs above `linkThreshold` are "related".
-4. Related pairs are clustered with union-find, so a chain of related reports forms
-   one incident.
-5. Each cluster is written as an incident with hazard type, centroid, time range,
-   severity, status, confidence and an `evidence` record containing the reason and
-   the thresholds used. Analysis is idempotent — rerunning reproduces the state.
-
-Text similarity alone never groups reports: the location and time gates plus the
-weighted score must all agree. Every threshold and weight lives in
-`src/lib/fusion-config.ts`; nothing is hard-coded elsewhere.
-
-## Confidence score
-
-`src/lib/services/confidence.ts` — a weighted, explainable prototype from four
-factors: mean semantic similarity, geographic agreement, temporal agreement and the
-number of independent reports (saturating at `CONFIDENCE.volumeSaturation`). The
-incident page shows the checklist behind the number, e.g.
-
-- ✓ High semantic similarity — 70% mean similarity
-- ✓ Geographically close — within 0.18 km
-- ✓ Short time interval — within 7 min
-- ✓ Multiple independent reports — 2 reports
-
-Image evidence is deliberately excluded until Phase 3.
-
-## Status evolution and five-minute monitoring
-
-Status is a rule-based indicator (`src/lib/services/monitoring.ts`):
-`emerging` → `growing` → `serious` → `critical`, driven by report count and recent
-growth per `STATUS` in the config. It is an application-level indicator, **not** an
-official emergency classification.
-
-Five-minute monitoring counts the reports of an incident into consecutive
-`STATUS.bucketMinutes` windows using the stored `reported_at` timestamps, and shows
-the current window, the previous window, the change and a simple bar chart. No
-realtime infrastructure is involved.
-
-## New pages and components
-
-| Path                        | Purpose                                                                                                                    |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `/incidents`                | Incident table: ID, hazard, reports, first/latest, severity, confidence, status, location + **Run analysis**               |
-| `/incidents/$id`            | Incident detail: information, why reports were grouped, confidence checklist, five-minute growth chart, associated reports |
-| `/map`                      | Now has an Incidents / Reports layer switch; incident markers are sized by report count and coloured by severity           |
-| `/reports`                  | Each card links to the incident it belongs to                                                                              |
-| `components/GrowthChart`    | Five-minute growth bars                                                                                                    |
-| `components/IncidentBadges` | Severity and status pills                                                                                                  |
-
-## Demo data
-
-Ten reports, the Phase 2 ones prefixed `[DEMO]` and flagged `is_demo = true`:
-
-| Case                                    | Expected outcome                     |
-| --------------------------------------- | ------------------------------------ |
-| 3 oil reports, same beach, 16 min apart | one incident                         |
-| English + Kannada plastic waste, 7 min  | one incident (cross-language)        |
-| Oil report ~600 km away                 | separate incident (distance gate)    |
-| High waves at the oil beach             | separate incident (different hazard) |
-| Same beach and hazard, 3 days earlier   | separate incident (time gate)        |
-| English + Tamil high waves / flooding   | one incident (cross-language)        |
-
-## Testing Phase 2
-
-1. Open **Incidents** → **Run analysis**. A toast reports how many reports were
-   analysed, how many embeddings were created and how many incidents exist.
-2. Confirm the table shows the six incidents of the table above, with the two
-   cross-language groups holding 2 reports each and the oil cluster holding 3.
-3. Open an incident: check the grouping reason (minutes apart, kilometres apart,
-   mean similarity), the confidence checklist, the five-minute chart and the list of
-   associated reports in their original languages.
-4. Open **Incident Map**, keep the _Incidents_ layer, click a marker: incident ID,
-   hazard type, report count, severity, confidence and a link to the detail page.
-   Switch to _Reports_ for the Phase 1 marker behaviour.
-5. Submit a fresh report near an existing incident from **Report Hazard**, then run
-   analysis again — it joins that incident, its report count and the growth chart
-   change.
-6. Phase 1 regression: report submission, validation, filters, photo previews and
-   report markers all behave as before.
-
-## Known limitations
-
-- Severity and status are prototype indicators, not official classifications.
-- Confidence uses text, time, location and report volume only — no image or
-  social-media evidence yet.
-- Analysis runs on demand from the Incidents page rather than on a schedule.
-- Hazard typing is embedding-based and can mislabel unusual wording; the hazard
-  category never overrides the measured similarity, time and distance evidence.
+Keep photos of the same event in one split and include ordinary coastal scenes and unrelated images in `no_visible_hazard`. Run `python ml/train.py --images path/to/dataset`. The script prints balanced accuracy and confusion matrices and refreshes the weight files used by the portal.

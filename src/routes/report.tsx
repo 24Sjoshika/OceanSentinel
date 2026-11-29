@@ -1,10 +1,13 @@
+import { ImageHazardPrediction } from "@/components/ReportImage";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Crosshair, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import {
+  ALLOWED_IMAGE_TYPES,
   LANGUAGES,
+  MAX_IMAGE_BYTES,
   createReport,
   validateReport,
   type FieldErrors,
@@ -179,11 +182,20 @@ function ReportPage() {
         <Field label="Photo of the hazard (optional, JPG or PNG, max 5 MB)" error={errors.image}>
           <input
             type="file"
-            accept="image/jpeg,image/jpg,image/png"
+            accept={ALLOWED_IMAGE_TYPES.join(",")}
             onChange={(e) => setImage(e.target.files?.[0] ?? null)}
             className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-secondary-foreground"
           />
         </Field>
+
+        {image &&
+          image.size <= MAX_IMAGE_BYTES &&
+          ALLOWED_IMAGE_TYPES.some((type) => type === image.type) && (
+            <ImageHazardPrediction
+              key={`${image.name}-${image.lastModified}-${image.size}`}
+              source={image}
+            />
+          )}
 
         <button
           type="submit"
