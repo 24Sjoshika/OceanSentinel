@@ -1,4 +1,4 @@
-# OceanSentinel — Phases 1 & 2
+# OceanSentinel
 
 An AI-ready web platform for multisource ocean-hazard detection and monitoring.
 
@@ -8,7 +8,9 @@ An AI-ready web platform for multisource ocean-hazard detection and monitoring.
   related reports into incidents, severity, explainable confidence, incident status
   evolution, five-minute report-growth monitoring and incident map markers.
 
-Image classification and social-media ingestion are not implemented yet (Phases 3–4).
+- **Phase 3 — model prototypes:** learned incident severity and on-demand photo classification.
+
+Social-media ingestion is planned for Phase 4.
 
 ## Stack actually used in this deployment
 
@@ -69,7 +71,7 @@ src/
 │   └── SiteFooter.tsx
 ├── lib/
 │   ├── reports.ts        # Validation, insert, fetch, image upload
-│   └── services/         # Empty seams for Phases 2–4 (see its README)
+│   └── services/         # Incident analysis and image prediction (see its README)
 ├── styles.css            # "Deep Ocean" design tokens
 └── integrations/supabase # Generated database client
 supabase/migrations/      # SQL schema history (PostGIS, table, policies)
@@ -196,7 +198,7 @@ incident page shows the checklist behind the number, e.g.
 - ✓ Short time interval — within 7 min
 - ✓ Multiple independent reports — 2 reports
 
-Image evidence is deliberately excluded until Phase 3.
+Photo predictions are displayed on request. Incident confidence uses the factors above.
 
 ## Status evolution and five-minute monitoring
 
@@ -255,8 +257,15 @@ Ten reports, the Phase 2 ones prefixed `[DEMO]` and flagged `is_demo = true`:
 ## Known limitations
 
 - Severity and status are prototype indicators, not official classifications.
-- Confidence uses text, time, location and report volume only — no image or
-  social-media evidence yet.
+- Confidence uses text, time, location and report volume.
 - Analysis runs on demand from the Incidents page rather than on a schedule.
 - Hazard typing is embedding-based and can mislabel unusual wording; the hazard
   category never overrides the measured similarity, time and distance evidence.
+
+## Phase 3 models
+
+- **Incidents → Run analysis** estimates low, moderate, high or critical severity with a multinomial logistic regression model. It uses the inferred hazard type, corroborating report count and change between the two latest five-minute report windows. The incident detail explains those inputs. The 0–1 severity score is the expected normalized severity rank.
+- **Report Hazard → Classify photo** previews a hazard category before upload. The same action is available on photo cards in **Reports**. A small convolutional neural network runs in the browser and can return **Uncertain**. The preview leaves the stored report and incident analysis as entered.
+- Both bundled models use synthetic training data. The image generator creates stylized scenes, so uploaded photos are a demonstration until the network is trained and evaluated on representative labeled photos. Severity labels are generated from a simulated impact rubric, and the resulting bands are prototype indicators.
+
+See [the training guide](ml/README.md) for the dataset, evaluation results and instructions.
