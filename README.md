@@ -6,7 +6,7 @@ OceanSentinel collects multilingual coastal hazard reports and shows them in a d
 
 Requires Node.js 22.12 or later. Copy [`.env.example`](.env.example) to `.env` next to `package.json`. Use the project URL and publishable key from the same Supabase project in both the browser and server settings. The server-only Supabase key is used for incident analysis and the Lovable key is used for new report embeddings.
 
-If you are connecting a fresh Supabase project, apply the migrations in `supabase/migrations/` before testing reports and photo uploads. For hosted deployments, set the variables in the hosting dashboard. Set [`VITE_CARTO_BASEMAPS_KEY`](https://carto.com/basemaps/apikey/) before building so the browser can load CARTO Voyager map tiles.
+If you are connecting a fresh Supabase project, apply the migrations in `supabase/migrations/` before testing reports and photo uploads. For hosted deployments, set the variables in the hosting dashboard. Set [`VITE_CARTO_BASEMAPS_KEY`](https://carto.com/basemaps/apikey/) before building to use CARTO Voyager. The map uses the OpenStreetMap standard layer when the key is absent or CARTO tiles fail to load.
 
 ```sh
 npm ci

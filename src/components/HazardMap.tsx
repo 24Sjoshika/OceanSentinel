@@ -1,4 +1,5 @@
 import "leaflet/dist/leaflet.css";
+import { useState } from "react";
 import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
 import { Link } from "@tanstack/react-router";
 import { formatCoords, languageLabel, type Report } from "@/lib/reports";
@@ -12,6 +13,10 @@ type Props = {
 };
 
 const CARTO_KEY = import.meta.env["VITE_CARTO_BASEMAPS_KEY"]?.trim();
+const OSM_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const CARTO_ATTRIBUTION =
+  OSM_ATTRIBUTION + ', &copy; <a href="https://carto.com/attribution/">CARTO</a>';
 const REPORT_COLOR = "oklch(0.72 0.115 184)";
 
 function incidentColor(severity: string) {
@@ -28,23 +33,29 @@ function incidentColor(severity: string) {
 }
 
 export default function HazardMap({ reports, incidents, layer }: Props) {
+  const [cartoFailed, setCartoFailed] = useState(false);
+  const useCarto = Boolean(CARTO_KEY) && !cartoFailed;
   const anchor = layer === "incidents" ? incidents[0] : reports[0];
   const center: [number, number] = anchor
     ? [anchor.latitude, anchor.longitude]
     : [13.0827, 80.2707];
 
   return (
-    <div className="map-shell relative h-[70vh] min-h-[420px] w-full overflow-hidden rounded-xl border border-border">
-      {!CARTO_KEY && (
-        <p role="status" className="absolute left-12 top-3 z-[500] rounded bg-background px-3 py-2 text-sm">
-          The CARTO basemap is unavailable. Hazard markers can still be displayed.
-        </p>
-      )}
+    <div className="map-shell h-[70vh] min-h-[420px] w-full overflow-hidden rounded-xl border border-border">
       <MapContainer center={center} zoom={anchor ? 7 : 5} className="size-full">
-        {CARTO_KEY && (
+        {useCarto ? (
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attribution/">CARTO</a>'
-            url={`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_KEY)}`}
+            key="carto"
+            attribution={CARTO_ATTRIBUTION}
+            eventHandlers={{ tileerror: () => setCartoFailed(true) }}
+            url={`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_KEY ?? "")}`}
+          />
+        ) : (
+          <TileLayer
+            key="openstreetmap"
+            attribution={OSM_ATTRIBUTION}
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+            maxZoom={19}
           />
         )}
 
