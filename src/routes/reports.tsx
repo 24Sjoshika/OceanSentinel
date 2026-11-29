@@ -126,6 +126,7 @@ function ReportCard({ report }: { report: Report }) {
       {report.image_path ? (
         <ReportImage
           path={report.image_path}
+          showPrediction
           alt={`Photo attached to report ${report.id}`}
           className="size-24 shrink-0 rounded-lg object-cover"
         />
