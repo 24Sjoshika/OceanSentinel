@@ -1,4 +1,3 @@
-
 /**
  * Server functions — analysis and incident reads.
  *
@@ -23,10 +22,7 @@ function publicClient() {
       fetch: (input, init) => {
         const headers = new Headers(init?.headers);
 
-        if (
-          key.startsWith("sb_") &&
-          headers.get("Authorization") === `Bearer ${key}`
-        ) {
+        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) {
           headers.delete("Authorization");
         }
 
@@ -44,41 +40,30 @@ const REPORT_COLUMNS =
   "id, description, language, latitude, longitude, image_path, status, reported_at, created_at, hazard_type, incident_id, is_demo";
 
 /** Runs embedding and fusion over recent reports. */
-export const analyzeReports = createServerFn({ method: "POST" }).handler(
-  async () => {
-    const { runFusion } = await import(
-      "@/lib/services/incidentFusion.server"
-    );
-
-    return runFusion();
-  },
-);
+export const analyzeReports = createServerFn({ method: "POST" }).handler(async () => {
+  const { runFusion } = await import("@/lib/services/incidentFusion.server");
+  return runFusion();
+});
 
 /** Lists recent incidents for the dashboard and map. */
-export const listIncidents = createServerFn({ method: "GET" }).handler(
-  async () => {
-    const { data, error } = await publicClient()
-      .from("incidents")
-      .select(INCIDENT_COLUMNS)
-      .order("last_reported_at", { ascending: false })
-      .limit(200);
+export const listIncidents = createServerFn({ method: "GET" }).handler(async () => {
+  const { data, error } = await publicClient()
+    .from("incidents")
+    .select(INCIDENT_COLUMNS)
+    .order("last_reported_at", { ascending: false })
+    .limit(200);
 
-    if (error) {
-      throw new Error(`Failed to load incidents: ${error.message}`);
-    }
+  if (error) {
+    throw new Error(`Failed to load incidents: ${error.message}`);
+  }
 
-    return data ?? [];
-  },
-);
+  return data ?? [];
+});
 
 /** Loads one incident and its associated reports. */
 export const getIncidentDetail = createServerFn({ method: "GET" })
   .validator((input: { id: number }) => {
-    if (
-      !input ||
-      !Number.isSafeInteger(input.id) ||
-      input.id <= 0
-    ) {
+    if (!input || !Number.isSafeInteger(input.id) || input.id <= 0) {
       throw new Error("Invalid incident id");
     }
 
@@ -88,11 +73,7 @@ export const getIncidentDetail = createServerFn({ method: "GET" })
     const supabase = publicClient();
 
     const [incidentResult, reportsResult] = await Promise.all([
-      supabase
-        .from("incidents")
-        .select(INCIDENT_COLUMNS)
-        .eq("id", data.id)
-        .maybeSingle(),
+      supabase.from("incidents").select(INCIDENT_COLUMNS).eq("id", data.id).maybeSingle(),
 
       supabase
         .from("reports")
@@ -102,15 +83,11 @@ export const getIncidentDetail = createServerFn({ method: "GET" })
     ]);
 
     if (incidentResult.error) {
-      throw new Error(
-        `Failed to load incident: ${incidentResult.error.message}`,
-      );
+      throw new Error(`Failed to load incident: ${incidentResult.error.message}`);
     }
 
     if (reportsResult.error) {
-      throw new Error(
-        `Failed to load incident reports: ${reportsResult.error.message}`,
-      );
+      throw new Error(`Failed to load incident reports: ${reportsResult.error.message}`);
     }
 
     return {
@@ -118,3 +95,10 @@ export const getIncidentDetail = createServerFn({ method: "GET" })
       reports: reportsResult.data ?? [],
     };
   });
+
+/** Fetches public Bluesky hazard posts without writing to the database. */
+export const fetchBlueskyPosts = createServerFn({ method: "GET" }).handler(async () => {
+  const { fetchBlueskyHazardPosts } = await import("@/lib/services/bluesky.server");
+
+  return fetchBlueskyHazardPosts();
+});

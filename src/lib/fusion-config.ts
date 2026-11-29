@@ -1,3 +1,4 @@
+
 /**
  * Phase 2 configuration — every threshold, weight and window used by the
  * incident-fusion pipeline lives here so the behaviour can be tuned in one
@@ -10,12 +11,11 @@ export const EMBEDDING = {
   dimensions: 768,
 } as const;
 
-
 export const FUSION = {
   /** Only reports newer than this are considered for grouping. */
   lookbackHours: 24 * 14,
 
-  /** Spatial and temporal limits for potential matches. */
+  /** Spatial and temporal limits for potential citizen-report matches. */
   maxDistanceKm: 25,
   maxTimeGapMinutes: 360,
 
@@ -23,22 +23,51 @@ export const FUSION = {
    * Initial calibration for multilingual report matching.
    * Validate against both matching and non-matching report pairs.
    */
-  minRawCosine: 0.80,
+  minRawCosine: 0.8,
   cosineFloor: 0.75,
   cosineCeiling: 0.95,
 
   /** Relative importance of meaning, location and time. */
-  weights: { semantic: 0.5, location: 0.3, time: 0.2 },
+  weights: {
+    semantic: 0.5,
+    location: 0.3,
+    time: 0.2,
+  },
 
   /** Minimum combined score for linking reports. */
   linkThreshold: 0.65,
 } as const;
 
+/**
+ * Social-media evidence matching.
+ *
+ * A social post must have sufficient semantic similarity to a citizen report
+ * and be within this time window of that report.
+ *
+ * Bluesky posts do not currently provide verified coordinates in our
+ * integration, so this setting does not establish geographic proximity.
+ */
+export const SOCIAL_MATCH = {
+  maxTimeGapMinutes: 360,
+} as const;
+
 export const CONFIDENCE = {
-  weights: { semantic: 0.3, location: 0.25, time: 0.2, volume: 0.25 },
-  /** Report count at which the "multiple independent reports" factor saturates. */
+  weights: {
+    semantic: 0.3,
+    location: 0.25,
+    time: 0.2,
+    volume: 0.25,
+  },
+
+  /** Report count at which the multiple-independent-reports factor saturates. */
   volumeSaturation: 4,
-  thresholds: { semantic: 0.6, location: 0.6, time: 0.6, reports: 2 },
+
+  thresholds: {
+    semantic: 0.6,
+    location: 0.6,
+    time: 0.6,
+    reports: 2,
+  },
 } as const;
 
 export const SEVERITY = {
@@ -53,21 +82,33 @@ export const SEVERITY = {
     other: 0.4,
     unknown: 0.4,
   } as Record<string, number>,
+
   /** Report count at which the corroboration part of severity saturates. */
   volumeSaturation: 5,
-  weights: { hazard: 0.6, volume: 0.4 },
-  bands: { critical: 0.8, high: 0.65, moderate: 0.45 },
+
+  weights: {
+    hazard: 0.6,
+    volume: 0.4,
+  },
+
+  bands: {
+    critical: 0.8,
+    high: 0.65,
+    moderate: 0.45,
+  },
 } as const;
 
 export const STATUS = {
-  /** 5-minute buckets used for growth monitoring. */
+  /** Five-minute buckets used for growth monitoring. */
   bucketMinutes: 5,
   bucketsShown: 12,
+
   /** Incident status rules, evaluated top-down. */
   criticalReports: 6,
   seriousReports: 4,
   growingReports: 2,
-  /** Extra reports in the newest 5-minute bucket vs the previous one. */
+
+  /** Extra reports in the newest bucket vs. the previous one. */
   growthDelta: 2,
 } as const;
 

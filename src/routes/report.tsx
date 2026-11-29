@@ -1,7 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Crosshair, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  Crosshair,
+  Loader2,
+  CheckCircle2,
+  AlertTriangle,
+  Mic,
+  MicOff,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   LANGUAGES,
@@ -30,6 +37,21 @@ export const Route = createFileRoute("/report")({
   component: ReportPage,
 });
 
+const speechLocales: Record<string, string> = {
+  en: "en-IN",
+  hi: "hi-IN",
+  ta: "ta-IN",
+  te: "te-IN",
+  kn: "kn-IN",
+  ml: "ml-IN",
+  bn: "bn-IN",
+  mr: "mr-IN",
+  gu: "gu-IN",
+  pa: "pa-IN",
+  ur: "ur-IN",
+  or: "or-IN",
+};
+
 function ReportPage() {
   const queryClient = useQueryClient();
   const [description, setDescription] = useState("");
@@ -39,6 +61,8 @@ function ReportPage() {
   const [image, setImage] = useState<File | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [locating, setLocating] = useState(false);
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
   const [created, setCreated] = useState<Report | null>(null);
 
   const mutation = useMutation({
@@ -52,6 +76,76 @@ function ReportPage() {
     },
     onError: (error: Error) => toast.error(error.message),
   });
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop();
+    };
+  }, []);
+
+  function toggleVoice() {
+    if (typeof window === "undefined") return;
+
+    const browserWindow = window as any;
+    const SpeechRecognition =
+      browserWindow.SpeechRecognition ||
+      browserWindow.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      toast.error("Voice input isn't supported in this browser. Please type your report.");
+      return;
+    }
+
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      recognitionRef.current = null;
+      setListening(false);
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang =
+      speechLocales[language] ||
+      (language.includes("-") ? language : `${language}-IN`);
+    recognition.continuous = true;
+    recognition.interimResults = false;
+
+    recognition.onresult = (event: any) => {
+      const transcript = Array.from(event.results)
+        .map((result: any) => result[0].transcript)
+        .join(" ")
+        .trim();
+
+      if (transcript) {
+        setDescription((current) =>
+          `${current}${current.trim() ? " " : ""}${transcript}`,
+        );
+      }
+    };
+
+    recognition.onerror = () => {
+      setListening(false);
+      recognitionRef.current = null;
+      toast.error("Voice recognition stopped. You can continue typing.");
+    };
+
+    recognition.onend = () => {
+      setListening(false);
+      recognitionRef.current = null;
+    };
+
+    recognitionRef.current = recognition;
+
+    try {
+      recognition.start();
+      setListening(true);
+      toast.info(`Listening in ${language}…`);
+    } catch {
+      recognitionRef.current = null;
+      setListening(false);
+      toast.error("Could not start voice input. Please try again.");
+    }
+  }
 
   function fillCurrentLocation() {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -128,10 +222,31 @@ function ReportPage() {
           />
         </Field>
 
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={toggleVoice}
+            className="inline-flex items-center gap-2 rounded-lg border border-[#24414b] bg-[#031923] px-4 py-2 text-sm text-[#42c6bd] transition-colors hover:bg-[#12313c]"
+          >
+            {listening ? (
+              <MicOff className="size-4" />
+            ) : (
+              <Mic className="size-4" />
+            )}
+            {listening ? "Stop listening" : "Speak description"}
+          </button>
+          <span className="text-xs text-muted-foreground">
+            Voice input uses the selected report language. You can edit the text afterward.
+          </span>
+        </div>
+
         <Field label="Language of this report" error={errors.language}>
           <select
             value={language}
-            onChange={(e) => setLanguage(e.target.value)}
+            onChange={(e) => {
+              if (listening) toggleVoice();
+              setLanguage(e.target.value);
+            }}
             className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:border-ring"
           >
             {LANGUAGES.map((lang) => (

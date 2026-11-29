@@ -72,7 +72,10 @@ export type Database = {
           geom: unknown;
           hazard_type: string | null;
           id: number;
+          image_analyzed_at: string | null;
+          image_category: string | null;
           image_path: string | null;
+          image_score: number | null;
           incident_id: number | null;
           is_demo: boolean;
           language: string;
@@ -90,7 +93,10 @@ export type Database = {
           geom?: unknown;
           hazard_type?: string | null;
           id?: number;
+          image_analyzed_at?: string | null;
+          image_category?: string | null;
           image_path?: string | null;
+          image_score?: number | null;
           incident_id?: number | null;
           is_demo?: boolean;
           language?: string;
@@ -108,7 +114,10 @@ export type Database = {
           geom?: unknown;
           hazard_type?: string | null;
           id?: number;
+          image_analyzed_at?: string | null;
+          image_category?: string | null;
           image_path?: string | null;
+          image_score?: number | null;
           incident_id?: number | null;
           is_demo?: boolean;
           language?: string;

@@ -1,21 +1,31 @@
-
+﻿
 /**
  * Phase 2 — incident fusion (server only).
  *
- * 1. Load recent reports.
+ * 1. Load recent citizen reports.
  * 2. Create missing or outdated embeddings.
- * 3. Compare every report pair using semantic, location and time similarity.
- * 4. Reject pairs that fail configured gates.
- * 5. Cluster related reports using union-find.
- * 6. Rebuild incidents and assign reports.
+ * 3. Fetch and embed public Bluesky hazard posts separately.
+ * 4. Compare citizen-report pairs using semantic, location and time similarity.
+ * 5. Cluster related citizen reports using union-find.
+ * 6. Attach matching social posts as unverified evidence.
+ * 7. Rebuild incidents and assign citizen reports.
+ *
+ * Social-media posts are NOT inserted into the reports table and do NOT
+ * affect citizen report counts, severity, status or confidence.
  */
 
-import { EMBEDDING, FUSION } from "@/lib/fusion-config";
-import { relatedness } from "./similarity";
+import {
+  EMBEDDING,
+  FUSION,
+  SOCIAL_MATCH,
+} from "@/lib/fusion-config";
+
+import { relatedness, cosineSimilarity } from "./similarity";
 import { severityFor } from "./severity";
 import { confidenceFor, formatMinutes } from "./confidence";
 import { growthSummary, statusFor } from "./monitoring";
 import { classifyHazard, embedTexts } from "./nlp.server";
+import type { BlueskyPost } from "./bluesky.server";
 
 type Row = {
   id: number;
@@ -65,6 +75,168 @@ function parseVector(value: Row["embedding"]): number[] | null {
   return parsed as number[];
 }
 
+type SocialMediaEvidence = {
+  uri: string;
+  text: string;
+  author: string;
+  handle: string;
+  url: string;
+  created_at: string;
+  languages: string[];
+  semantic_similarity: number;
+
+  /** Absolute time difference from the citizen report used for matching. */
+  time_difference_minutes: number;
+
+  /**
+   * Bluesky integration does not provide verified coordinates.
+   * "unavailable" must not be interpreted as a geographic match.
+   */
+  location_status: "unavailable";
+
+  /** Social posts are supporting evidence, not independently verified reports. */
+  verification_status: "unverified";
+};
+
+/**
+ * Match social posts against citizen reports in one incident cluster.
+ *
+ * A post must:
+ * - have a valid timestamp;
+ * - be within the configured time window of a cluster report;
+ * - meet the configured semantic similarity threshold against that report.
+ *
+ * Location cannot be verified using the currently available Bluesky fields.
+ */
+function matchSocialPosts(
+  posts: BlueskyPost[],
+  postEmbeddings: number[][],
+  members: Analysed[],
+): SocialMediaEvidence[] {
+  if (members.length === 0) return [];
+
+  const bestByUri = new Map<string, SocialMediaEvidence>();
+
+  for (let index = 0; index < posts.length; index += 1) {
+    const post = posts[index];
+    const embedding = postEmbeddings[index];
+
+    if (!post || !embedding) continue;
+
+    const postTimestamp = new Date(post.createdAt).getTime();
+
+    if (!Number.isFinite(postTimestamp)) continue;
+
+    let bestSimilarity = -1;
+    let bestTimeDifferenceMinutes = Infinity;
+
+    for (const member of members) {
+      const reportTimestamp = new Date(member.reportedAt).getTime();
+
+      if (!Number.isFinite(reportTimestamp)) continue;
+
+      const timeDifferenceMinutes =
+        Math.abs(postTimestamp - reportTimestamp) / 60_000;
+
+      // Reject this report as a candidate if it is outside the time window.
+      if (timeDifferenceMinutes > SOCIAL_MATCH.maxTimeGapMinutes) {
+        continue;
+      }
+
+      // Compare semantic similarity only against reports within the time window.
+      const similarity = cosineSimilarity(embedding, member.embedding);
+
+      if (similarity > bestSimilarity) {
+        bestSimilarity = similarity;
+        bestTimeDifferenceMinutes = timeDifferenceMinutes;
+      }
+    }
+
+    // No report in this incident was close enough in time.
+    if (!Number.isFinite(bestTimeDifferenceMinutes)) continue;
+
+    // Preserve the existing raw cosine threshold.
+    if (bestSimilarity < FUSION.minRawCosine) continue;
+
+    const evidence: SocialMediaEvidence = {
+      uri: post.uri,
+      text: post.text,
+      author: post.author,
+      handle: post.handle,
+      url: post.url,
+      created_at: post.createdAt,
+      languages: post.languages,
+      semantic_similarity: Number(bestSimilarity.toFixed(4)),
+      time_difference_minutes: Number(
+        bestTimeDifferenceMinutes.toFixed(1),
+      ),
+      location_status: "unavailable",
+      verification_status: "unverified",
+    };
+
+    const previous = bestByUri.get(post.uri);
+
+    if (
+      !previous ||
+      evidence.semantic_similarity > previous.semantic_similarity
+    ) {
+      bestByUri.set(post.uri, evidence);
+    }
+  }
+
+  return [...bestByUri.values()]
+    .sort(
+      (a, b) => b.semantic_similarity - a.semantic_similarity,
+    )
+    .slice(0, 5);
+}
+
+/**
+ * Fetch public social posts and create embeddings.
+ * If the external feed or embedding API fails, citizen-report fusion continues.
+ */
+async function loadSocialMediaEvidence() {
+  try {
+    const { fetchBlueskyHazardPosts } = await import(
+      "@/lib/services/bluesky.server"
+    );
+
+    const cutoff =
+      Date.now() - FUSION.lookbackHours * 60 * 60 * 1000;
+
+    const posts = (await fetchBlueskyHazardPosts())
+      .filter((post) => {
+        const timestamp = new Date(post.createdAt).getTime();
+
+        return Number.isFinite(timestamp) && timestamp >= cutoff;
+      })
+      .slice(0, 20);
+
+    if (posts.length === 0) {
+      return {
+        posts: [] as BlueskyPost[],
+        embeddings: [] as number[][],
+      };
+    }
+
+    const embeddings = await embedTexts(
+      posts.map((post) => post.text),
+    );
+
+    return { posts, embeddings };
+  } catch (error) {
+    console.error(
+      "[FUSION] Social-media analysis unavailable; continuing citizen analysis:",
+      error,
+    );
+
+    return {
+      posts: [] as BlueskyPost[],
+      embeddings: [] as number[][],
+    };
+  }
+}
+
 export async function runFusion() {
   const { supabaseAdmin } = await import(
     "@/integrations/supabase/client.server"
@@ -92,26 +264,28 @@ export async function runFusion() {
       reportsAnalysed: 0,
       embeddingsCreated: 0,
       incidents: 0,
+      socialPostsAnalysed: 0,
+      socialPostsMatched: 0,
     };
   }
 
   // Create missing embeddings or refresh embeddings from an older model.
   const missing = rows.filter(
-    (r) =>
-      parseVector(r.embedding) === null ||
-      r.embedding_model !== EMBEDDING.model,
+    (row) =>
+      parseVector(row.embedding) === null ||
+      row.embedding_model !== EMBEDDING.model,
   );
 
   const freshVectors = new Map<number, number[]>();
 
   if (missing.length > 0) {
     const vectors = await embedTexts(
-      missing.map((r) => r.description),
+      missing.map((row) => row.description),
     );
 
-    for (let i = 0; i < missing.length; i += 1) {
-      const row = missing[i];
-      const vector = vectors[i];
+    for (let index = 0; index < missing.length; index += 1) {
+      const row = missing[index];
+      const vector = vectors[index];
 
       if (!row || !vector) continue;
 
@@ -154,19 +328,24 @@ export async function runFusion() {
     ];
   });
 
-  console.log("[FUSION] Reports ready:", reports.length);
+  console.log("[FUSION] Citizen reports ready:", reports.length);
 
-  // Pairwise comparison and union-find clustering.
+  // Fetch and embed Bluesky posts separately from citizen reports.
+  const social = await loadSocialMediaEvidence();
+
+  console.log("[FUSION] Social posts ready:", social.posts.length);
+
+  // Pairwise comparison and union-find clustering of citizen reports.
   const parent = new Map<number, number>(
-    reports.map((r) => [r.id, r.id]),
+    reports.map((report) => [report.id, report.id]),
   );
 
   const find = (id: number): number => {
-    const p = parent.get(id) ?? id;
+    const currentParent = parent.get(id) ?? id;
 
-    if (p === id) return id;
+    if (currentParent === id) return id;
 
-    const root = find(p);
+    const root = find(currentParent);
     parent.set(id, root);
     return root;
   };
@@ -197,7 +376,6 @@ export async function runFusion() {
 
       const score = relatedness(a, b);
 
-      // Temporary diagnostic output for every compared pair.
       console.log("[FUSION PAIR]", {
         a: a.id,
         b: b.id,
@@ -238,7 +416,7 @@ export async function runFusion() {
   }
 
   // Clear old assignments for reports being rebuilt.
-  const reportIds = reports.map((r) => r.id);
+  const reportIds = reports.map((report) => report.id);
 
   const { error: clearError } = await supabaseAdmin
     .from("reports")
@@ -272,21 +450,22 @@ export async function runFusion() {
   }
 
   let created = 0;
+  let socialPostsMatched = 0;
 
   for (const members of clusters.values()) {
     const times = members.map(
-      (m) => new Date(m.reportedAt).getTime(),
+      (member) => new Date(member.reportedAt).getTime(),
     );
 
     const first = new Date(Math.min(...times)).toISOString();
     const last = new Date(Math.max(...times)).toISOString();
 
     const latitude =
-      members.reduce((sum, m) => sum + m.latitude, 0) /
+      members.reduce((sum, member) => sum + member.latitude, 0) /
       members.length;
 
     const longitude =
-      members.reduce((sum, m) => sum + m.longitude, 0) /
+      members.reduce((sum, member) => sum + member.longitude, 0) /
       members.length;
 
     // Majority hazard type.
@@ -304,7 +483,7 @@ export async function runFusion() {
       "other";
 
     // Statistics for links inside this cluster.
-    const memberIds = new Set(members.map((m) => m.id));
+    const memberIds = new Set(members.map((member) => member.id));
 
     const inner = links.filter(
       (link) => memberIds.has(link.a) && memberIds.has(link.b),
@@ -346,7 +525,7 @@ export async function runFusion() {
     const severity = severityFor(hazardType, members.length);
 
     const growth = growthSummary(
-      members.map((m) => m.reportedAt),
+      members.map((member) => member.reportedAt),
     );
 
     const status = statusFor({
@@ -365,7 +544,7 @@ export async function runFusion() {
     });
 
     const languages = [
-      ...new Set(members.map((m) => m.language)),
+      ...new Set(members.map((member) => member.language)),
     ];
 
     const groupingReason =
@@ -377,6 +556,26 @@ export async function runFusion() {
           (languages.length > 1
             ? ` The group spans ${languages.length} languages (${languages.join(", ")}), matched by multilingual embeddings.`
             : "");
+
+    // Attach social posts as separate, unverified evidence.
+    const socialEvidence = matchSocialPosts(
+      social.posts,
+      social.embeddings,
+      members,
+    );
+
+    socialPostsMatched += socialEvidence.length;
+
+    console.log("[OceanSentinel] Bluesky evidence for incident:", {
+      reportIds: members.map((member) => member.id),
+      matchedPosts: socialEvidence.length,
+      posts: socialEvidence.map((post) => ({
+        uri: post.uri,
+        similarity: post.semantic_similarity,
+        timeDifferenceMinutes: post.time_difference_minutes,
+        locationStatus: post.location_status,
+      })),
+    });
 
     const { data: inserted, error: insertError } =
       await supabaseAdmin
@@ -410,6 +609,12 @@ export async function runFusion() {
               weights: FUSION.weights,
             },
             embedding_model: EMBEDDING.model,
+            social_match_thresholds: {
+              min_raw_cosine: FUSION.minRawCosine,
+              max_time_gap_minutes: SOCIAL_MATCH.maxTimeGapMinutes,
+              location_status: "unavailable",
+            },
+            social_media_posts: socialEvidence,
           },
         } as never)
         .select("id")
@@ -424,16 +629,17 @@ export async function runFusion() {
       .update({ incident_id: incidentId } as never)
       .in(
         "id",
-        members.map((m) => m.id),
+        members.map((member) => member.id),
       );
 
     if (linkError) throw new Error(linkError.message);
 
     console.log("[FUSION CLUSTER]", {
       incidentId,
-      reportIds: members.map((m) => m.id),
+      reportIds: members.map((member) => member.id),
       reportCount: members.length,
       hazardType,
+      socialEvidenceCount: socialEvidence.length,
     });
 
     created += 1;
@@ -443,5 +649,7 @@ export async function runFusion() {
     reportsAnalysed: reports.length,
     embeddingsCreated: freshVectors.size,
     incidents: created,
+    socialPostsAnalysed: social.posts.length,
+    socialPostsMatched,
   };
 }

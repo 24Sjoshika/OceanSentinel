@@ -35,10 +35,13 @@ export default function HazardMap({ reports, incidents, layer }: Props) {
   return (
     <div className="map-shell h-[70vh] min-h-[420px] w-full overflow-hidden rounded-xl border border-border">
       <MapContainer center={center} zoom={anchor ? 7 : 5} className="size-full">
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>'
+        url={`https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=${import.meta.env.VITE_CARTO_API_KEY}`}
+        subdomains="abcd"
+        maxZoom={20}
+      />
+
 
         {layer === "reports" &&
           reports.map((report) => (

@@ -46,7 +46,7 @@ function Home() {
       <section className="grid gap-10 py-14 md:grid-cols-2 md:items-center md:py-20">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3 py-1 text-xs tracking-wide text-muted-foreground uppercase">
-            <Waves className="size-3.5" /> Phase 2 — Incident intelligence live
+            <Waves className="size-3.5" /> THE COAST HAS A VOICE
           </span>
           <h1 className="mt-5 text-4xl leading-tight font-bold md:text-5xl">
             <span className="tide-text">Report. Analyze. Monitor.</span>

@@ -1,4 +1,4 @@
-# OceanSentinel — Phases 1 & 2
+# OceanSentinel — Phases 1–3
 
 An AI-ready web platform for multisource ocean-hazard detection and monitoring.
 
@@ -7,8 +7,10 @@ An AI-ready web platform for multisource ocean-hazard detection and monitoring.
 - **Phase 2 — incident intelligence:** real multilingual embeddings, grouping of
   related reports into incidents, severity, explainable confidence, incident status
   evolution, five-minute report-growth monitoring and incident map markers.
+- **Phase 3 — image evidence:** admin-triggered zero-shot classification of
+  report photos through a hosted inference API.
 
-Image classification and social-media ingestion are not implemented yet (Phases 3–4).
+Social-media ingestion remains planned for Phase 4.
 
 ## Stack actually used in this deployment
 
@@ -30,26 +32,30 @@ same database, because the hosting environment runs a JavaScript server runtime.
 
 `public.reports`
 
-| Column        | Type                   | Notes                               |
-| ------------- | ---------------------- | ----------------------------------- |
-| `id`          | bigserial              | Report ID shown in the UI           |
-| `description` | text                   | Complaint text                      |
-| `language`    | text                   | `en`, `hi`, `kn`, `te`, `ta`, …     |
-| `latitude`    | double precision       |                                     |
-| `longitude`   | double precision       |                                     |
-| `geom`        | geography(Point, 4326) | Filled by trigger from lat/lng      |
-| `image_path`  | text (nullable)        | Object-storage reference            |
-| `status`      | text                   | `pending` / `verified` / `resolved` |
-| `reported_at` | timestamptz            | Incident report time                |
-| `created_at`  | timestamptz            | Row creation time                   |
+| Column              | Type                        | Notes                                               |
+| ------------------- | --------------------------- | --------------------------------------------------- |
+| `id`                | bigserial                   | Report ID shown in the UI                           |
+| `description`       | text                        | Complaint text                                      |
+| `language`          | text                        | `en`, `hi`, `kn`, `te`, `ta`, …                     |
+| `latitude`          | double precision            |                                                     |
+| `longitude`         | double precision            |                                                     |
+| `geom`              | geography(Point, 4326)      | Filled by trigger from lat/lng                      |
+| `image_path`        | text (nullable)             | Object-storage reference                            |
+| `image_category`    | text (nullable)             | AI-generated visual category; not a verified hazard |
+| `image_score`       | double precision (nullable) | Model score from 0 to 1                             |
+| `image_analyzed_at` | timestamptz (nullable)      | Image inference time                                |
+| `status`            | text                        | `pending` / `verified` / `resolved`                 |
+| `reported_at`       | timestamptz                 | Incident report time                                |
+| `created_at`        | timestamptz                 | Row creation time                                   |
 
-Extensible on purpose: later phases add `severity`, `image_label`, `embedding`,
-`incident_id`, `confidence` and social-media evidence tables without touching the
-existing columns.
+Phase 2 added incident and text-analysis fields; Phase 3 adds the nullable image
+classification fields above. These additions leave the original report fields
+unchanged.
 
 Access rules: anyone may submit and read reports (public citizen reporting);
-updates and deletes are blocked from the app. Photos live in a private bucket and
-are shown through short-lived signed links.
+regular app users cannot update or delete reports, while authorized admins may
+update them. Photos live in a private bucket and are shown through short-lived
+signed links.
 
 ## Project structure
 
@@ -60,8 +66,8 @@ src/
 │   ├── index.tsx         # Home — "Report. Analyze. Monitor."
 │   ├── report.tsx        # Citizen report form
 │   ├── reports.tsx       # Reports dashboard + filters
+│   ├── admin.tsx         # Admin review and image analysis
 │   ├── map.tsx           # Leaflet incident map page
-│   └── about.tsx         # Architecture and phase roadmap
 ├── components/
 │   ├── HazardMap.tsx     # Leaflet map (browser-only, lazy loaded)
 │   ├── ReportImage.tsx   # Signed-URL image preview
@@ -69,7 +75,7 @@ src/
 │   └── SiteFooter.tsx
 ├── lib/
 │   ├── reports.ts        # Validation, insert, fetch, image upload
-│   └── services/         # Empty seams for Phases 2–4 (see its README)
+│   └── services/         # Incident fusion and server-side image classification
 ├── styles.css            # "Deep Ocean" design tokens
 └── integrations/supabase # Generated database client
 supabase/migrations/      # SQL schema history (PostGIS, table, policies)
@@ -85,9 +91,11 @@ npm run dev      # http://localhost:8080
 npm run build    # production build
 ```
 
-Database credentials are injected as environment variables
-(`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`). No secret is hard-coded,
-and no `.env` value needs to be created by hand.
+Supabase public credentials are available to the frontend as
+(`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`). Server-side image
+classification requires `HF_TOKEN`, configured only in the server environment
+(never as a `VITE_` variable) with Inference Providers access. Existing server-only
+Supabase credentials are `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 
 ## Image upload safety
 
@@ -96,6 +104,28 @@ and no `.env` value needs to be created by hand.
 - Filenames are regenerated (`YYYY-MM-DD/<timestamp>-<uuid>.<ext>`); the original
   filename is never trusted.
 - Files are stored in a private bucket; the dashboard renders them via signed URLs.
+- Image analysis downloads the stored object on the server; it does not make the
+  storage bucket public.
+
+## Phase 3 — AI image evidence
+
+An authorized admin can request image analysis from the Admin page for a report
+with a stored image. The hosted Hugging Face Inference API model
+`Qwen/Qwen2.5-VL-7B-Instruct` through the `featherless-ai` Inference Provider
+suggests one of the configured candidate
+categories (possible oil spill, marine plastic or floating waste, algal bloom,
+coastal flooding, strong waves or rough sea, or other/unclear) and returns its
+category and analysis time. The model does not provide a calibrated
+classification score, so `image_score` remains null. Results are labeled as
+AI-generated visual evidence, not verified hazards or official severity. Model
+accuracy has not been established through an evaluation dataset or benchmark.
+
+The migration `supabase/migrations/20261122163200_phase3_image_classification.sql`
+adds nullable `image_category`, `image_score`, and `image_analyzed_at` columns to
+`public.reports`. Apply this migration to the Supabase database before using the
+admin image-analysis action. No dedicated endpoint is required; Hugging Face
+Inference Providers usage may require account credits depending on your account
+plan.
 
 ## Testing the first report
 
@@ -196,7 +226,8 @@ incident page shows the checklist behind the number, e.g.
 - ✓ Short time interval — within 7 min
 - ✓ Multiple independent reports — 2 reports
 
-Image evidence is deliberately excluded until Phase 3.
+Image classification is available separately; its output remains excluded from
+severity and confidence calculations.
 
 ## Status evolution and five-minute monitoring
 
@@ -255,8 +286,8 @@ Ten reports, the Phase 2 ones prefixed `[DEMO]` and flagged `is_demo = true`:
 ## Known limitations
 
 - Severity and status are prototype indicators, not official classifications.
-- Confidence uses text, time, location and report volume only — no image or
-  social-media evidence yet.
+- Confidence uses text, time, location and report volume only; it does not use
+  image-classification or social-media evidence.
 - Analysis runs on demand from the Incidents page rather than on a schedule.
 - Hazard typing is embedding-based and can mislabel unusual wording; the hazard
   category never overrides the measured similarity, time and distance evidence.
