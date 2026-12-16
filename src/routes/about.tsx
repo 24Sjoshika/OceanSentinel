@@ -76,6 +76,18 @@ function MLOpsPipeline() {
       <h2 id="mlops-heading" className="font-display text-2xl font-semibold">
         MLOps Pipeline
       </h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        <a
+          className="text-primary underline underline-offset-4"
+          href="http://localhost:5000"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Open local MLflow
+        </a>
+        {" · "}
+        Start the MLflow service and log a training run to see results.
+      </p>
       <ol className="mt-4 grid list-decimal gap-3 pl-5 sm:grid-cols-2 sm:gap-x-8">
         {PIPELINE.map(({ title, detail }) => (
           <li
