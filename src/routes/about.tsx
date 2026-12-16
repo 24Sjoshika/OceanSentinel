@@ -23,42 +23,6 @@ export const Route = createFileRoute("/about")({
   component: AboutPage,
 });
 
-const PHASES = [
-  {
-    phase: "Phase 1 — done",
-    items: [
-      "Multilingual citizen report form (description, language, coordinates, photo)",
-      "Spatial storage of every report with a geographic point",
-      "Reports dashboard with language, status and date filters",
-      "Interactive GIS map with clickable report markers",
-    ],
-  },
-  {
-    phase: "Phase 2 — done",
-    items: [
-      "Language-independent meaning comparison between complaints (multilingual embeddings)",
-      "Grouping related reports into incidents by meaning, time and location",
-      "Explainable confidence score with an evidence checklist",
-      "Incident status evolution and five-minute report-growth tracking",
-      "Incident markers on the GIS map with severity and confidence",
-    ],
-  },
-  {
-    phase: "Phase 3 — photo classification",
-    items: [
-      "Automatic classification of uploaded photos",
-      "Planned: use photo evidence in severity and confidence scoring",
-    ],
-  },
-  {
-    phase: "Phase 4",
-    items: [
-      "Social-media signal analysis",
-      "Multisource corroboration of incidents",
-    ],
-  },
-];
-
 const MLOPS_BRANCH =
   "https://github.com/24Sjoshika/OceanSentinel/tree/codex/mlops-submission";
 
@@ -76,17 +40,17 @@ const PIPELINE = [
   {
     title: "Track experiments",
     detail:
-      "Each run saves a JSON summary with parameters, confusion matrices, the dataset checksum and the exported candidate weights.",
+      "MLflow records severity runs, hyperparameters, balanced accuracy and artifacts. Each run also saves a JSON summary and candidate weights.",
   },
   {
     title: "Run automated checks",
     detail:
-      "On the MLOps submission branch, GitHub Actions tests the scorer, type-checks and builds the portal, runs the severity experiment and uploads its results.",
+      "GitHub Actions tests the scorer and runs the severity experiment. The Postman collection checks successful predictions and invalid inputs.",
   },
   {
     title: "Serve predictions",
     detail:
-      "The portal loads versioned JSON weights. Incident analysis scores severity from report data, and the photo classifier runs in the browser.",
+      "Docker Compose can run the portal and a local MLflow server. Incident analysis and the Postman API use the same versioned severity weights. Photo classification runs in the browser.",
   },
 ] as const;
 
@@ -231,6 +195,18 @@ function MLOpsPipeline() {
           >
             GitHub Actions runs
           </a>
+          <a
+            className="text-primary underline underline-offset-4"
+            href={`${MLOPS_BRANCH}/postman/OceanSentinel.postman_collection.json`}
+          >
+            Postman collection
+          </a>
+          <a
+            className="text-primary underline underline-offset-4"
+            href={`${MLOPS_BRANCH}/MLOPS-DEMO.md`}
+          >
+            Demo report
+          </a>
         </div>
       </div>
     </section>
@@ -242,11 +218,11 @@ function AboutPage() {
     <div className="mx-auto max-w-4xl px-4 py-10">
       <h1 className="text-3xl font-bold">About OceanSentinel</h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        OceanSentinel is a college mini-project prototype for multisource
-        ocean-hazard detection and monitoring. The long-term design combines
-        citizen reports, social-media posts and photographs, runs them through
-        analysis, fuses related observations into single incidents, and presents
-        severity and confidence on a geographic monitoring view.
+        OceanSentinel groups coastal hazard reports by meaning, location and
+        time. Submit a direct observation or summarize a public social-media
+        complaint in the report form. Both sources enter incident analysis. The
+        incident page shows severity, corroboration evidence and the
+        contributing reports.
       </p>
 
       <a
@@ -256,40 +232,6 @@ function AboutPage() {
         Explore the MLOps pipeline
       </a>
       <MLOpsPipeline />
-
-      <pre className="panel mt-6 overflow-x-auto p-5 text-xs leading-relaxed text-muted-foreground">
-        {`Citizen Reports + Social Media + Images
-            |
-            v
-        AI Analysis
-            |
-            v
-      Incident Fusion
-            |
-            v
-   Severity + Confidence
-            |
-            v
-     GIS Monitoring`}
-      </pre>
-
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
-        {PHASES.map((group) => (
-          <section key={group.phase} className="panel p-5">
-            <h2 className="font-display text-base font-semibold">
-              {group.phase}
-            </h2>
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-              {group.items.map((item) => (
-                <li key={item} className="flex gap-2">
-                  <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
     </div>
   );
 }

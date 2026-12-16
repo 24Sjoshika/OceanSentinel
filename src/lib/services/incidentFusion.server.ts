@@ -20,8 +20,15 @@
 
 import { EMBEDDING, FUSION } from "@/lib/fusion-config";
 import { relatedness } from "./similarity";
-import { confidenceFor, formatMinutes, growthSummary, severityFor, statusFor } from "./incidentMetrics";
+import {
+  confidenceFor,
+  formatMinutes,
+  growthSummary,
+  severityFor,
+  statusFor,
+} from "./incidentMetrics";
 import { classifyHazard, embedTexts } from "./nlp.server";
+import { complaintTextForAnalysis } from "../complaint-source";
 
 type Row = {
   id: number;
@@ -56,25 +63,33 @@ function parseVector(value: Row["embedding"]): number[] | null {
 }
 
 export async function runFusion() {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const since = new Date(Date.now() - FUSION.lookbackHours * 3600_000).toISOString();
+  const { supabaseAdmin } =
+    await import("@/integrations/supabase/client.server");
+  const since = new Date(
+    Date.now() - FUSION.lookbackHours * 3600_000,
+  ).toISOString();
 
   const { data, error } = await supabaseAdmin
     .from("reports")
-    .select("id, description, language, latitude, longitude, reported_at, hazard_type, embedding")
+    .select(
+      "id, description, language, latitude, longitude, reported_at, hazard_type, embedding",
+    )
     .gte("reported_at", since)
     .order("reported_at", { ascending: true })
     .limit(500);
   if (error) throw new Error(error.message);
 
   const rows = (data ?? []) as unknown as Row[];
-  if (rows.length === 0) return { reportsAnalysed: 0, embeddingsCreated: 0, incidents: 0 };
+  if (rows.length === 0)
+    return { reportsAnalysed: 0, embeddingsCreated: 0, incidents: 0 };
 
   // --- Step 2: embed anything new -------------------------------------------
   const missing = rows.filter((r) => parseVector(r.embedding) === null);
   const freshVectors = new Map<number, number[]>();
   if (missing.length > 0) {
-    const vectors = await embedTexts(missing.map((r) => r.description));
+    const vectors = await embedTexts(
+      missing.map((r) => complaintTextForAnalysis(r.description)),
+    );
     for (let i = 0; i < missing.length; i += 1) {
       const row = missing[i];
       const vector = vectors[i];
@@ -126,7 +141,13 @@ export async function runFusion() {
     if (ra !== rb) parent.set(rb, ra);
   };
 
-  type Link = { a: number; b: number; semantic: number; distanceKm: number; minutesApart: number };
+  type Link = {
+    a: number;
+    b: number;
+    semantic: number;
+    distanceKm: number;
+    minutesApart: number;
+  };
   const links: Link[] = [];
   for (let i = 0; i < reports.length; i += 1) {
     for (let j = i + 1; j < reports.length; j += 1) {
@@ -160,13 +181,16 @@ export async function runFusion() {
     .from("reports")
     .update({ incident_id: null } as never)
     .in("id", reportIds);
-  const { data: staleIncidents } = await supabaseAdmin.from("incidents").select("id");
+  const { data: staleIncidents } = await supabaseAdmin
+    .from("incidents")
+    .select("id");
   for (const stale of staleIncidents ?? []) {
     const { count } = await supabaseAdmin
       .from("reports")
       .select("id", { count: "exact", head: true })
       .eq("incident_id", stale.id);
-    if (!count) await supabaseAdmin.from("incidents").delete().eq("id", stale.id);
+    if (!count)
+      await supabaseAdmin.from("incidents").delete().eq("id", stale.id);
   }
 
   let created = 0;
@@ -174,20 +198,26 @@ export async function runFusion() {
     const times = members.map((m) => new Date(m.reportedAt).getTime());
     const first = new Date(Math.min(...times)).toISOString();
     const last = new Date(Math.max(...times)).toISOString();
-    const latitude = members.reduce((s, m) => s + m.latitude, 0) / members.length;
-    const longitude = members.reduce((s, m) => s + m.longitude, 0) / members.length;
+    const latitude =
+      members.reduce((s, m) => s + m.latitude, 0) / members.length;
+    const longitude =
+      members.reduce((s, m) => s + m.longitude, 0) / members.length;
 
     // Majority hazard type inside the cluster.
     const tally = new Map<string, number>();
-    for (const m of members) tally.set(m.hazardType, (tally.get(m.hazardType) ?? 0) + 1);
-    const hazardType = [...tally.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? "other";
+    for (const m of members)
+      tally.set(m.hazardType, (tally.get(m.hazardType) ?? 0) + 1);
+    const hazardType =
+      [...tally.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? "other";
 
     // Pairwise statistics inside the cluster (single-report clusters use
     // neutral values, and confidence then rests on the volume factor only).
     const memberIds = new Set(members.map((m) => m.id));
     const inner = links.filter((l) => memberIds.has(l.a) && memberIds.has(l.b));
     const mean = (pick: (l: Link) => number) =>
-      inner.length === 0 ? 0 : inner.reduce((s, l) => s + pick(l), 0) / inner.length;
+      inner.length === 0
+        ? 0
+        : inner.reduce((s, l) => s + pick(l), 0) / inner.length;
     const maxOf = (pick: (l: Link) => number) =>
       inner.length === 0 ? 0 : Math.max(...inner.map(pick));
 
@@ -195,9 +225,13 @@ export async function runFusion() {
     const maxDistanceKm = maxOf((l) => l.distanceKm);
     const maxMinutesApart = maxOf((l) => l.minutesApart);
     const locationFactor =
-      inner.length === 0 ? 0 : Math.max(0, 1 - maxDistanceKm / FUSION.maxDistanceKm);
+      inner.length === 0
+        ? 0
+        : Math.max(0, 1 - maxDistanceKm / FUSION.maxDistanceKm);
     const timeFactor =
-      inner.length === 0 ? 0 : Math.max(0, 1 - maxMinutesApart / FUSION.maxTimeGapMinutes);
+      inner.length === 0
+        ? 0
+        : Math.max(0, 1 - maxMinutesApart / FUSION.maxTimeGapMinutes);
 
     const growth = growthSummary(members.map((m) => m.reportedAt));
     const severity = severityFor(hazardType, members.length, growth.delta);

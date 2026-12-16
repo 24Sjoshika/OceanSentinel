@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Crosshair, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import { socialComplaintDescription } from "@/lib/complaint-source";
 import {
   ALLOWED_IMAGE_TYPES,
   LANGUAGES,
@@ -23,10 +24,14 @@ export const Route = createFileRoute("/report")({
         content:
           "Submit an ocean-hazard report: describe what you saw in your language, add coordinates and an optional photo.",
       },
-      { property: "og:title", content: "Report an Ocean Hazard | OceanSentinel" },
+      {
+        property: "og:title",
+        content: "Report an Ocean Hazard | OceanSentinel",
+      },
       {
         property: "og:description",
-        content: "Describe the hazard, add your location and an optional photo.",
+        content:
+          "Describe the hazard, add your location and an optional photo.",
       },
     ],
   }),
@@ -36,6 +41,7 @@ export const Route = createFileRoute("/report")({
 function ReportPage() {
   const queryClient = useQueryClient();
   const [description, setDescription] = useState("");
+  const [source, setSource] = useState("citizen");
   const [language, setLanguage] = useState("en");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
@@ -49,6 +55,7 @@ function ReportPage() {
     onSuccess: (report) => {
       setCreated(report);
       setDescription("");
+      setSource("citizen");
       setImage(null);
       toast.success(`Report #${report.id} submitted`);
       void queryClient.invalidateQueries({ queryKey: ["reports"] });
@@ -58,7 +65,9 @@ function ReportPage() {
 
   function fillCurrentLocation() {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      toast.error("Your browser can't share a location. Please type the coordinates.");
+      toast.error(
+        "Your browser can't share a location. Please type the coordinates.",
+      );
       return;
     }
     setLocating(true);
@@ -71,7 +80,9 @@ function ReportPage() {
       },
       () => {
         setLocating(false);
-        toast.error("Location access denied — please type the coordinates instead.");
+        toast.error(
+          "Location access denied — please type the coordinates instead.",
+        );
       },
       { enableHighAccuracy: true, timeout: 10000 },
     );
@@ -79,12 +90,21 @@ function ReportPage() {
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const result = validateReport({ description, language, latitude, longitude, image });
+    const result = validateReport({
+      description,
+      language,
+      latitude,
+      longitude,
+      image,
+    });
     setErrors(result.errors);
     if (!result.valid) return;
     setCreated(null);
     mutation.mutate({
-      description,
+      description:
+        source === "social"
+          ? socialComplaintDescription(description)
+          : description,
       language,
       latitude: result.lat,
       longitude: result.lng,
@@ -96,8 +116,8 @@ function ReportPage() {
     <div className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="text-3xl font-bold">Report an ocean hazard</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Tell us what you are seeing. Reports are stored with their exact location so incidents can
-        be monitored along the coast.
+        Tell us what you are seeing. Reports are stored with their exact
+        location so incidents can be monitored along the coast.
       </p>
 
       {created && (
@@ -121,6 +141,24 @@ function ReportPage() {
       )}
 
       <form onSubmit={handleSubmit} className="panel mt-6 space-y-6 p-6">
+        <Field label="Report source">
+          <select
+            aria-label="Report source"
+            value={source}
+            onChange={(event) => setSource(event.target.value)}
+            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+          >
+            <option value="citizen">Direct observation</option>
+            <option value="social">Social media complaint</option>
+          </select>
+          {source === "social" && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Summarize the public complaint in your own words and enter the
+              location of the hazard. Leave out usernames, contact details and
+              other personal information.
+            </p>
+          )}
+        </Field>
         <Field label="Complaint description" error={errors.description}>
           <textarea
             value={description}
@@ -179,7 +217,10 @@ function ReportPage() {
           Use current location
         </button>
 
-        <Field label="Photo of the hazard (optional, JPG or PNG, max 5 MB)" error={errors.image}>
+        <Field
+          label="Photo of the hazard (optional, JPG or PNG, max 5 MB)"
+          error={errors.image}
+        >
           <input
             type="file"
             accept={ALLOWED_IMAGE_TYPES.join(",")}
@@ -230,7 +271,9 @@ function Field({
     <label className="block">
       <span className="mb-1.5 block text-sm font-medium">{label}</span>
       {children}
-      {error && <span className="mt-1 block text-xs text-destructive">{error}</span>}
+      {error && (
+        <span className="mt-1 block text-xs text-destructive">{error}</span>
+      )}
     </label>
   );
 }

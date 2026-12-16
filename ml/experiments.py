@@ -4,6 +4,7 @@ import csv
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import platform
 import subprocess
@@ -119,8 +120,12 @@ def run_experiments(output, dataset=DATASET):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "artifacts/severity")
+    parser.add_argument("--tracking-uri", default=os.environ.get("MLFLOW_TRACKING_URI"))
     args = parser.parse_args()
     run, summary = run_experiments(args.output)
+    if args.tracking_uri:
+        from tracking import track_experiment
+        track_experiment(args.tracking_uri, run, summary)
     for candidate in summary["candidates"]:
         print(f'C={candidate["parameters"]["C"]:g} validation balanced accuracy: '
               f'{candidate["validation"]["balanced_accuracy"]:.4f}')

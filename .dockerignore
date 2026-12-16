@@ -1,0 +1,9 @@
+node_modules
+.output
+.wrangler
+.git
+.env
+.env.*
+artifacts
+**/__pycache__
+*.db

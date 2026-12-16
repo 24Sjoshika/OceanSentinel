@@ -1,0 +1,111 @@
+{
+  "info": {
+    "name": "OceanSentinel severity API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "Small incident",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/severity",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hazardType\": \"oil_spill\",\n  \"reportCount\": 1,\n  \"growthDelta\": 0\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Small incident\", function () {",
+              "pm.response.to.have.status(200);",
+              "const result = pm.response.json();",
+              "pm.expect(result.score).to.be.within(0, 1);",
+              "pm.expect(['low','moderate','high','critical']).to.include(result.band);",
+              "pm.collectionVariables.set('baselineScore', result.score);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Growing incident",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/severity",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hazardType\": \"oil_spill\",\n  \"reportCount\": 8,\n  \"growthDelta\": 5\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Growing incident\", function () {",
+              "pm.response.to.have.status(200);",
+              "const baseline = pm.collectionVariables.get('baselineScore');",
+              "if (baseline !== undefined) pm.expect(pm.response.json().score).to.be.above(Number(baseline));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid report count",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/severity",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hazardType\": \"oil_spill\",\n  \"reportCount\": -1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Invalid report count\", function () {",
+              "pm.response.to.have.status(400);",
+              "pm.expect(pm.response.json().error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
