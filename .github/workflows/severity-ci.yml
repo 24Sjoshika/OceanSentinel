@@ -24,11 +24,13 @@ jobs:
       - name: Build and test the Docker portal with Postman collection
         run: |
           docker compose up -d --build portal
-          curl --fail --retry 20 --retry-connrefused --retry-delay 1 http://localhost:8080/about -o /dev/null
+          curl --fail --retry 20 --retry-all-errors --retry-connrefused --retry-delay 1 http://localhost:8080/about -o /dev/null
           npx --yes --package newman@6.2.1 newman run postman/OceanSentinel.postman_collection.json
       - name: Stop Docker portal
         if: always()
-        run: docker compose down
+        run: |
+          docker compose logs --no-color
+          docker compose down
 
   severity:
     runs-on: ubuntu-latest
