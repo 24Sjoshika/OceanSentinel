@@ -12,7 +12,7 @@ import { Toaster } from "sonner";
 import { SiteHeader } from "@/components/SiteHeader";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
+import { reportLovableError } from "../lib/preview-error-reporting";
 
 function NotFoundComponent() {
   return (
