@@ -35,3 +35,9 @@ dist-ssr
 .env
 .env.*
 !.env.example
+# Local experiment state
+artifacts/
+mlruns/
+mlflow-local.db
+mlflow-local.db-*
+__pycache__/

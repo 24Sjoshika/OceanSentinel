@@ -3,7 +3,7 @@ name: OceanSentinel checks
 on:
   pull_request:
   push:
-    branches: [main, codex/mlops-submission]
+    branches: [main, mlops-submission]
   workflow_dispatch:
 
 permissions:

@@ -1,10 +1,9 @@
 /**
  * Phase 2 — multilingual text representation (server only).
  *
- * WHAT IS ACTUALLY RUNNING: complaint text is sent to a real multilingual
- * embedding model (`google/gemini-embedding-2`) through the Lovable AI gateway
- * and the returned vector is stored in `reports.embedding` (pgvector). Meaning
- * is therefore compared across languages by vectors, not by keyword matching.
+ * The configured endpoint returns multilingual embeddings for complaint text.
+ * The vector is stored in `reports.embedding` (pgvector), where it can be
+ * compared with vectors from other languages.
  *
  * The original complaint text and the citizen's selected language are never
  * modified or translated — the embedding is stored alongside them.
@@ -16,8 +15,6 @@
 import { EMBEDDING, HAZARD_TYPES, type HazardType } from "@/lib/fusion-config";
 import { cosineSimilarity } from "./similarity";
 
-const GATEWAY = "https://ai.gateway.lovable.dev/v1/embeddings";
-
 function l2Normalize(vector: number[]) {
   const norm = Math.sqrt(vector.reduce((sum, v) => sum + v * v, 0));
   return norm === 0 ? vector : vector.map((v) => v / norm);
@@ -26,10 +23,13 @@ function l2Normalize(vector: number[]) {
 /** Embeds a batch of texts in one gateway call. Order is preserved. */
 export async function embedTexts(texts: string[]): Promise<number[][]> {
   if (texts.length === 0) return [];
-  const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey) throw new Error("AI gateway key is not configured on the server.");
+  const endpoint = process.env["EMBEDDING_API_URL"];
+  const apiKey = process.env["EMBEDDING_API_KEY"];
+  if (!endpoint || !apiKey) {
+    throw new Error("Embedding endpoint and key are required on the server.");
+  }
 
-  const response = await fetch(GATEWAY, {
+  const response = await fetch(endpoint, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
     body: JSON.stringify({

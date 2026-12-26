@@ -8,16 +8,26 @@ The severity model is class-weighted logistic regression. It uses hazard categor
 
 ## Run the demonstration
 
-1. Open Docker Desktop. In the repository root run `docker compose up -d --build`. Open the portal at [localhost:8080/about](http://localhost:8080/about) and MLflow at [localhost:5000](http://localhost:5000). Stop a local dev server on port 8080 first. For report submission and incident analysis, configure the existing Supabase and embedding settings in a local `.env` file. The About page and severity API work with the bundled weights.
-2. With Python 3.11, run `python -m pip install -r ml/requirements-tracking.txt` and then `python ml/experiments.py --tracking-uri http://localhost:5000`. Open **OceanSentinel Severity** in MLflow. Expand the parent run to show the three regularization candidates, the chosen candidate and the portal model. Download the confusion matrix or exported weights from the run artifacts.
+1. Start Docker Desktop, then run `docker compose up -d --build` from the repository root. The portal runs at [127.0.0.1:8080/about](http://127.0.0.1:8080/about) and MLflow at [127.0.0.1:5000](http://127.0.0.1:5000). Ports 8080 and 5000 must be available. Report submission and incident analysis require the Supabase and embedding settings described in `.env.example`. The About page and severity API use bundled weights.
+2. With Python 3.11, run `python -m pip install -r ml/requirements-tracking.txt` and then `python -X utf8 ml/experiments.py --tracking-uri http://127.0.0.1:5000`. The **OceanSentinel Severity** experiment contains a parent run and child runs for the three regularization candidates, the selected candidate and the portal model. Run artifacts include the confusion matrices and exported weights.
 3. Import [the Postman collection](postman/OceanSentinel.postman_collection.json) and run it in order. It sends sample inputs to `POST /api/severity`, checks that a growing example scores higher, and verifies that an invalid report count returns HTTP 400. The endpoint scores sample inputs without creating or modifying a report.
 4. Open **About → MLOps Pipeline**. Increase report count and five-minute growth while keeping the category fixed. Compare the result to the **Severity model comparison** table.
 5. In a configured demo project, open **Report Hazard → Report source → Social media complaint**. Use a clearly identified simulated complaint, with coordinates close to a related observation. Run incident analysis and open **Associated reports** to identify the labeled complaint. Grouping depends on the similarity, distance and time gates.
-6. Open GitHub Actions and show the portal build, severity experiment, Docker smoke test and Newman run of the Postman collection. Show the saved experiment artifact. Then show the soft copy report and hand over the printed copy.
+6. The [main branch checks](https://github.com/24Sjoshika/OceanSentinel/actions/workflows/severity-ci.yml?query=branch%3Amain) cover the portal build, severity experiment, Docker smoke test and Newman run. The `severity-experiments` artifact contains the saved results.
 
-## What to say
+## Local tracking without Docker
 
-“We use Docker Compose to run the portal and MLflow locally. Python trains and compares severity models, and MLflow records the parameters and results. The portal and the Postman endpoint use the same published severity weights. GitHub Actions repeats the tests and saves the results. Social-media complaints can be manually entered and analyzed alongside direct observations.”
+Install `ml/requirements-tracking.txt` first. Run the tracking server in its own terminal. The SQLite database and artifact directory are local to the checkout.
+
+```sh
+mlflow server --host 127.0.0.1 --port 5000 --workers 1 --backend-store-uri sqlite:///mlflow-local.db --artifacts-destination ./mlruns
+```
+
+Use the command in step 2 from a second terminal to log a run. MLflow is local to the machine running it; a visitor on a different computer must start their own tracking server.
+
+## Public reference data
+
+[NOAA IncidentNews](https://incidentnews.noaa.gov/raw/index) publishes a CSV of selected oil spills and other response incidents. It can be used to explore how real incident locations, timestamps and descriptions are represented. It lacks the application's five-minute citizen-report growth feature and four-band severity labels. The current benchmark uses the separately documented synthetic dataset.
 
 ## Scope
 

@@ -23,8 +23,7 @@ export const Route = createFileRoute("/about")({
   component: AboutPage,
 });
 
-const MLOPS_BRANCH =
-  "https://github.com/24Sjoshika/OceanSentinel/tree/codex/mlops-submission";
+const REPOSITORY = "https://github.com/24Sjoshika/OceanSentinel";
 
 const PIPELINE = [
   {
@@ -79,14 +78,14 @@ function MLOpsPipeline() {
       <p className="mt-2 text-sm text-muted-foreground">
         <a
           className="text-primary underline underline-offset-4"
-          href="http://localhost:5000"
+          href="http://127.0.0.1:5000"
           target="_blank"
           rel="noreferrer"
         >
-          Open local MLflow
+          Local MLflow dashboard
         </a>
         {" · "}
-        Start the MLflow service and log a training run to see results.
+        Available on the computer running the tracking server.
       </p>
       <ol className="mt-4 grid list-decimal gap-3 pl-5 sm:grid-cols-2 sm:gap-x-8">
         {PIPELINE.map(({ title, detail }) => (
@@ -197,29 +196,39 @@ function MLOpsPipeline() {
         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           <a
             className="text-primary underline underline-offset-4"
-            href={`${MLOPS_BRANCH}/ml`}
+            href={`${REPOSITORY}/tree/main/ml`}
           >
             Dataset and experiment code
           </a>
           <a
             className="text-primary underline underline-offset-4"
-            href="https://github.com/24Sjoshika/OceanSentinel/actions/workflows/severity-ci.yml?query=branch%3Acodex%2Fmlops-submission"
+            href={`${REPOSITORY}/actions/workflows/severity-ci.yml?query=branch%3Amain`}
           >
             GitHub Actions runs
           </a>
           <a
             className="text-primary underline underline-offset-4"
-            href={`${MLOPS_BRANCH}/postman/OceanSentinel.postman_collection.json`}
+            href={`${REPOSITORY}/blob/main/postman/OceanSentinel.postman_collection.json`}
           >
             Postman collection
           </a>
           <a
             className="text-primary underline underline-offset-4"
-            href={`${MLOPS_BRANCH}/MLOPS-DEMO.md`}
+            href={`${REPOSITORY}/blob/main/MLOPS-DEMO.md`}
           >
             Demo report
           </a>
+          <a
+            className="text-primary underline underline-offset-4"
+            href="https://incidentnews.noaa.gov/raw/index"
+          >
+            Public oil-spill data
+          </a>
         </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          NOAA IncidentNews is an external reference dataset. The benchmark above
+          uses the repository’s synthetic severity labels.
+        </p>
       </div>
     </section>
   );
