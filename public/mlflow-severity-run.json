@@ -1,0 +1,243 @@
+{
+  "run_id": "20261226T172649Z-9a092628",
+  "started_at": "2026-12-26T17:26:49.365521+00:00",
+  "git_commit": "4c320f8ed654391835aa888b4abb03780eb9c364",
+  "dataset_sha256": "ff7bcaca9df0912456c281bd095aa18009e334c1e460e76e71b42d772246e046",
+  "python": "3.11.9",
+  "numpy": "1.26.4",
+  "scikit_learn": "1.3.2",
+  "validation_seed": 2026,
+  "rows": {
+    "fit": 900,
+    "validation": 300,
+    "test": 400
+  },
+  "class_order": [
+    "low",
+    "moderate",
+    "high",
+    "critical"
+  ],
+  "candidates": [
+    {
+      "parameters": {
+        "C": 0.1,
+        "class_weight": "balanced",
+        "dual": false,
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "l1_ratio": null,
+        "max_iter": 1000,
+        "multi_class": "auto",
+        "n_jobs": null,
+        "penalty": "l2",
+        "random_state": null,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "validation": {
+        "balanced_accuracy": 0.7036616161616162,
+        "confusion_matrix": [
+          [
+            19,
+            0,
+            0,
+            0
+          ],
+          [
+            27,
+            26,
+            17,
+            2
+          ],
+          [
+            0,
+            15,
+            62,
+            22
+          ],
+          [
+            0,
+            0,
+            19,
+            91
+          ]
+        ]
+      },
+      "artifact": "candidate-c0.1.json",
+      "artifact_sha256": "c50481b8c0385c428810c2af59917abb66ed2a30f563b027592440edc122c1c5",
+      "duration_ms": 47.68
+    },
+    {
+      "parameters": {
+        "C": 1.0,
+        "class_weight": "balanced",
+        "dual": false,
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "l1_ratio": null,
+        "max_iter": 1000,
+        "multi_class": "auto",
+        "n_jobs": null,
+        "penalty": "l2",
+        "random_state": null,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "validation": {
+        "balanced_accuracy": 0.811626129718235,
+        "confusion_matrix": [
+          [
+            17,
+            2,
+            0,
+            0
+          ],
+          [
+            10,
+            51,
+            11,
+            0
+          ],
+          [
+            0,
+            10,
+            79,
+            10
+          ],
+          [
+            0,
+            0,
+            17,
+            93
+          ]
+        ]
+      },
+      "artifact": "candidate-c1.json",
+      "artifact_sha256": "387b4836cafdbfb3269e54a10e06382299d5dfd70db9a66e99a6ba599af8db1e",
+      "duration_ms": 64.92
+    },
+    {
+      "parameters": {
+        "C": 10.0,
+        "class_weight": "balanced",
+        "dual": false,
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "l1_ratio": null,
+        "max_iter": 1000,
+        "multi_class": "auto",
+        "n_jobs": null,
+        "penalty": "l2",
+        "random_state": null,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "validation": {
+        "balanced_accuracy": 0.8202119883040936,
+        "confusion_matrix": [
+          [
+            17,
+            2,
+            0,
+            0
+          ],
+          [
+            9,
+            55,
+            8,
+            0
+          ],
+          [
+            0,
+            14,
+            76,
+            9
+          ],
+          [
+            0,
+            0,
+            16,
+            94
+          ]
+        ]
+      },
+      "artifact": "candidate-c10.json",
+      "artifact_sha256": "700790dbc17c514ce6bbc72798a91358b82abfee2276a0e599df2a043b76510e",
+      "duration_ms": 79.3
+    }
+  ],
+  "selected": {
+    "C": 10.0,
+    "artifact": "selected-model.json",
+    "artifact_sha256": "b0104d785f4fe3a59d6cf9a4063807abac6e0fc6e655abc9b00bff2f499fb9ea",
+    "test": {
+      "balanced_accuracy": 0.8524658420244159,
+      "confusion_matrix": [
+        [
+          25,
+          3,
+          0,
+          0
+        ],
+        [
+          11,
+          65,
+          8,
+          0
+        ],
+        [
+          0,
+          13,
+          110,
+          10
+        ],
+        [
+          0,
+          0,
+          13,
+          142
+        ]
+      ]
+    }
+  },
+  "deployed_baseline": {
+    "artifact": "src/lib/models/severity.json",
+    "artifact_sha256": "ba3e32f962349326e6680e67a0b4f0a757a58444cfe483910221a4574a6fe56f",
+    "test": {
+      "balanced_accuracy": 0.8435837577815506,
+      "confusion_matrix": [
+        [
+          27,
+          1,
+          0,
+          0
+        ],
+        [
+          17,
+          58,
+          9,
+          0
+        ],
+        [
+          0,
+          15,
+          106,
+          12
+        ],
+        [
+          0,
+          0,
+          12,
+          143
+        ]
+      ]
+    }
+  }
+}

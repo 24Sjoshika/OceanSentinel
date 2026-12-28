@@ -101,11 +101,7 @@ function SocialMediaPage() {
       <div className="mx-auto max-w-7xl space-y-7 px-4 py-8 sm:px-6 lg:px-8">
         <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-teal-400">
-              OceanSentinel / Monitoring
-            </p>
-
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Social Media</h1>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Bluesky Hazard Feed</h1>
 
             <p className="mt-2 max-w-2xl text-sm leading-6 text-[#91aeb8]">
               Monitor public Bluesky discussions for potential ocean and coastal hazards. Posts are

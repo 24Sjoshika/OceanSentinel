@@ -60,8 +60,8 @@ function IncidentsPage() {
         <div>
           <h1 className="text-3xl font-bold">Incidents</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Several citizen reports can describe one real-world event. Reports are grouped when
-            their meaning, time and location agree — a report always stays readable on its own.
+            Citizen reports are grouped by meaning, time and location. Matching Bluesky posts
+            appear under the incident as unverified supporting evidence.
           </p>
         </div>
         <button
@@ -82,7 +82,7 @@ function IncidentsPage() {
       <dl className="mt-6 grid gap-3 sm:grid-cols-3">
         <Stat label="Incidents" value={data ? String(data.length) : "—"} />
         <Stat
-          label="Reports grouped"
+          label="Citizen reports grouped"
           value={
             data && reports.data
               ? `${reports.data.length - ungrouped} of ${reports.data.length}`
@@ -121,7 +121,7 @@ function IncidentsPage() {
               <tr>
                 <th className="px-4 py-3">Incident</th>
                 <th className="px-4 py-3">Hazard type</th>
-                <th className="px-4 py-3">Reports</th>
+                <th className="px-4 py-3">Grouped sources</th>
                 <th className="px-4 py-3">First reported</th>
                 <th className="px-4 py-3">Latest</th>
                 <th className="px-4 py-3">Severity</th>
@@ -143,7 +143,9 @@ function IncidentsPage() {
                     </Link>
                   </td>
                   <td className="px-4 py-3">{hazardLabel(incident.hazard_type)}</td>
-                  <td className="px-4 py-3">{incident.report_count}</td>
+                  <td className="px-4 py-3">
+                    <Sources incident={incident} />
+                  </td>
                   <td className="px-4 py-3 text-muted-foreground">
                     {new Date(incident.first_reported_at).toLocaleString()}
                   </td>
@@ -167,6 +169,27 @@ function IncidentsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+function Sources({ incident }: { incident: Incident }) {
+  const socialCount = incident.evidence?.social_media_posts?.length ?? 0;
+  return (
+    <>
+      <span className="block whitespace-nowrap">
+        {incident.report_count} citizen {incident.report_count === 1 ? "report" : "reports"}
+      </span>
+      {socialCount > 0 && (
+        <Link
+          to="/incidents/$id"
+          params={{ id: String(incident.id) }}
+          hash="social-media-evidence"
+          className="block whitespace-nowrap text-primary hover:underline"
+        >
+          + {socialCount} Bluesky {socialCount === 1 ? "post" : "posts"}
+        </Link>
+      )}
+    </>
   );
 }
 

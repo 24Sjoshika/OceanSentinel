@@ -85,9 +85,15 @@ function IncidentDetail() {
         <div>
           <h1 className="text-3xl font-bold">Incident INC-{incident.id}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {hazardLabel(incident.hazard_type)} · {incident.report_count} citizen report(s) ·{" "}
+            {hazardLabel(incident.hazard_type)} · {incident.report_count} citizen{" "}
+            {incident.report_count === 1 ? "report" : "reports"} ·{" "}
             {formatCoords(incident.latitude, incident.longitude)}
           </p>
+          {socialPosts.length > 0 && (
+            <a href="#social-media-evidence" className="mt-1 inline-block text-sm text-primary hover:underline">
+              {socialPosts.length} unverified Bluesky {socialPosts.length === 1 ? "post" : "posts"}
+            </a>
+          )}
         </div>
         <IncidentBadges severity={incident.severity} status={incident.status} />
       </div>
@@ -212,15 +218,19 @@ function IncidentDetail() {
         </div>
       </section>
 
-      <section className="mt-6">
+      <section id="social-media-evidence" className="mt-6 scroll-mt-20" aria-labelledby="social-evidence-heading">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-semibold">
+          <h2 id="social-evidence-heading" className="font-display text-lg font-semibold">
             Social Media Evidence ({socialPosts.length})
           </h2>
           <span className="text-xs text-muted-foreground">
             Supporting evidence only · not independently verified
           </span>
         </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          These posts matched by meaning and time. Their locations are unverified, so they
+          are shown separately from citizen reports and do not affect severity or confidence.
+        </p>
 
         {socialPosts.length === 0 ? (
           <div className="panel mt-4 p-5 text-sm text-muted-foreground">

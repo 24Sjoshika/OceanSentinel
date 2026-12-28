@@ -17,13 +17,17 @@ The severity model is class-weighted logistic regression. It uses hazard categor
 
 ## Local tracking without Docker
 
-Install `ml/requirements-tracking.txt` first. Run the tracking server in its own terminal. The SQLite database and artifact directory are local to the checkout.
+Install `ml/requirements-tracking.txt` first. On Windows, double-click `scripts/start-mlflow.cmd` from the repository and leave its window open. Start it again after closing the window or restarting your computer. It reopens the saved runs under `artifacts/mlflow-local`.
+
+On other systems, create and enter `artifacts/mlflow-local` before starting the tracking server in its own terminal. Keep using that directory to reopen the same SQLite database and artifacts.
 
 ```sh
 mlflow server --host 127.0.0.1 --port 5000 --workers 1 --backend-store-uri sqlite:///mlflow-local.db --artifacts-destination ./mlruns
 ```
 
 Use the command in step 2 from a second terminal to log a run. MLflow is local to the machine running it; a visitor on a different computer must start their own tracking server.
+
+The hosted About page includes a read-only copy of the experiment results and the saved JSON summary.
 
 ## Public reference data
 

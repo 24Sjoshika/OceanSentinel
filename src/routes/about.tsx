@@ -75,17 +75,31 @@ function MLOpsPipeline() {
       <h2 id="mlops-heading" className="font-display text-2xl font-semibold">
         MLOps Pipeline
       </h2>
-      <p className="mt-2 text-sm text-muted-foreground">
+      <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <a
+          className="text-primary underline underline-offset-4"
+          href="#mlflow-results"
+        >
+          View saved MLflow results
+        </a>
         <a
           className="text-primary underline underline-offset-4"
           href="http://127.0.0.1:5000"
           target="_blank"
           rel="noreferrer"
         >
-          Local MLflow dashboard
+          Open local MLflow
         </a>
-        {" · "}
-        Available on the computer running the tracking server.
+        <a
+          className="text-primary underline underline-offset-4"
+          href={`${REPOSITORY}/blob/main/MLOPS-DEMO.md#local-tracking-without-docker`}
+        >
+          Local setup
+        </a>
+      </div>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Saved results are available online. The interactive MLflow dashboard needs the
+        tracking server running on your computer.
       </p>
       <ol className="mt-4 grid list-decimal gap-3 pl-5 sm:grid-cols-2 sm:gap-x-8">
         {PIPELINE.map(({ title, detail }) => (
@@ -153,9 +167,9 @@ function MLOpsPipeline() {
         </output>
       </div>
 
-      <div className="panel mt-5 p-5">
+      <div id="mlflow-results" className="panel mt-5 scroll-mt-20 p-5">
         <h3 className="font-display text-lg font-semibold">
-          Severity model comparison
+          Saved MLflow results
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">
           Balanced accuracy on synthetic incidents. These results measure how
@@ -194,6 +208,9 @@ function MLOpsPipeline() {
           </table>
         </div>
         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <a className="text-primary underline underline-offset-4" href="/mlflow-severity-run.json" download>
+            Download run summary
+          </a>
           <a
             className="text-primary underline underline-offset-4"
             href={`${REPOSITORY}/tree/main/ml`}
