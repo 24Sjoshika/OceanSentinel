@@ -3,7 +3,7 @@
  *
  * Algorithm, in order, with every threshold read from src/lib/fusion-config.ts:
  *  1. Load reports inside the lookback window.
- *  2. Embed any report that has no stored vector yet, and classify its hazard.
+ *  2. Embed reports with missing or outdated vectors, and classify their hazards.
  *  3. Compare every pair of reports: semantic similarity (embeddings),
  *     geographic distance (haversine) and time gap.
  *  4. Reject the pair if it fails a hard gate (distance, time, raw cosine).
@@ -18,7 +18,7 @@
  * every time, so the grouping always matches the current data and thresholds.
  */
 
-import { EMBEDDING, FUSION } from "@/lib/fusion-config";
+import { FUSION } from "@/lib/fusion-config";
 import { relatedness } from "./similarity";
 import {
   confidenceFor,
@@ -27,7 +27,7 @@ import {
   severityFor,
   statusFor,
 } from "./incidentMetrics";
-import { classifyHazard, embedTexts } from "./nlp.server";
+import { classifyHazard, embeddingModelId, embedTexts } from "./nlp.server";
 import { complaintTextForAnalysis } from "../complaint-source";
 
 type Row = {
@@ -39,6 +39,7 @@ type Row = {
   reported_at: string;
   hazard_type: string | null;
   embedding: string | number[] | null;
+  embedding_model: string | null;
 };
 
 type Analysed = {
@@ -72,7 +73,7 @@ export async function runFusion() {
   const { data, error } = await supabaseAdmin
     .from("reports")
     .select(
-      "id, description, language, latitude, longitude, reported_at, hazard_type, embedding",
+      "id, description, language, latitude, longitude, reported_at, hazard_type, embedding, embedding_model",
     )
     .gte("reported_at", since)
     .order("reported_at", { ascending: true })
@@ -83,8 +84,11 @@ export async function runFusion() {
   if (rows.length === 0)
     return { reportsAnalysed: 0, embeddingsCreated: 0, incidents: 0 };
 
-  // --- Step 2: embed anything new -------------------------------------------
-  const missing = rows.filter((r) => parseVector(r.embedding) === null);
+  // Replace vectors from prior embedding formats before comparing reports.
+  const modelId = embeddingModelId();
+  const missing = rows.filter(
+    (r) => r.embedding_model !== modelId || parseVector(r.embedding) === null,
+  );
   const freshVectors = new Map<number, number[]>();
   if (missing.length > 0) {
     const vectors = await embedTexts(
@@ -100,7 +104,7 @@ export async function runFusion() {
         .from("reports")
         .update({
           embedding: JSON.stringify(vector),
-          embedding_model: EMBEDDING.model,
+          embedding_model: modelId,
           hazard_type: hazard.type,
           analyzed_at: new Date().toISOString(),
         } as never)
@@ -290,7 +294,7 @@ export async function runFusion() {
             min_raw_cosine: FUSION.minRawCosine,
             weights: FUSION.weights,
           },
-          embedding_model: EMBEDDING.model,
+          embedding_model: modelId,
         },
       } as never)
       .select("id")

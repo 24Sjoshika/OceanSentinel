@@ -15,18 +15,90 @@
 import { EMBEDDING, HAZARD_TYPES, type HazardType } from "@/lib/fusion-config";
 import { cosineSimilarity } from "./similarity";
 
+const GEMINI_MODEL = `models/${EMBEDDING.model.replace(/^google\//, "")}`;
+const GEMINI_BATCH_SIZE = 50;
+
+function gatewayConfigured() {
+  return Boolean(process.env["EMBEDDING_API_URL"] && process.env["EMBEDDING_API_KEY"]);
+}
+
+export function embeddingModelId() {
+  return !gatewayConfigured() && process.env["GEMINI_API_KEY"]
+    ? `${EMBEDDING.model}:classification-v1`
+    : EMBEDDING.model;
+}
+
 function l2Normalize(vector: number[]) {
   const norm = Math.sqrt(vector.reduce((sum, v) => sum + v * v, 0));
   return norm === 0 ? vector : vector.map((v) => v / norm);
 }
 
-/** Embeds a batch of texts in one gateway call. Order is preserved. */
+function checkedVectors(vectors: number[][], count: number) {
+  if (
+    vectors.length !== count ||
+    vectors.some(
+      (vector) =>
+        !Array.isArray(vector) ||
+        vector.length !== EMBEDDING.dimensions ||
+        !vector.every(Number.isFinite) ||
+        !vector.some((value) => value !== 0),
+    )
+  ) {
+    throw new Error("The embedding service returned an invalid set of vectors.");
+  }
+  return vectors.map(l2Normalize);
+}
+
+async function embedWithGemini(texts: string[], apiKey: string) {
+  const vectors: number[][] = [];
+  for (let offset = 0; offset < texts.length; offset += GEMINI_BATCH_SIZE) {
+    const batch = texts.slice(offset, offset + GEMINI_BATCH_SIZE);
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/${GEMINI_MODEL}:batchEmbedContents`,
+      {
+        method: "POST",
+        headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
+        body: JSON.stringify({
+          requests: batch.map((text) => ({
+            model: GEMINI_MODEL,
+            content: {
+              parts: [
+                { text: `task: classification | query: ${text.replace(/^\[DEMO\]\s*/i, "")}` },
+              ],
+            },
+            outputDimensionality: EMBEDDING.dimensions,
+          })),
+        }),
+        signal: AbortSignal.timeout(20_000),
+      },
+    );
+    if (response.status === 429) {
+      throw new Error("The embedding service has reached its quota. Try again after it resets.");
+    }
+    if (!response.ok) {
+      throw new Error(
+        `The embedding service could not process this batch (HTTP ${response.status}).`,
+      );
+    }
+    const payload = (await response.json()) as { embeddings?: { values: number[] }[] };
+    vectors.push(
+      ...checkedVectors(payload.embeddings?.map(({ values }) => values) ?? [], batch.length),
+    );
+  }
+  return vectors;
+}
+
+/** Embeds report text and class descriptions in the same vector space. */
 export async function embedTexts(texts: string[]): Promise<number[][]> {
   if (texts.length === 0) return [];
   const endpoint = process.env["EMBEDDING_API_URL"];
   const apiKey = process.env["EMBEDDING_API_KEY"];
   if (!endpoint || !apiKey) {
-    throw new Error("Embedding endpoint and key are required on the server.");
+    const geminiKey = process.env["GEMINI_API_KEY"];
+    if (geminiKey) return embedWithGemini(texts, geminiKey);
+    throw new Error(
+      "Incident analysis needs a server-side Gemini key or a configured embedding gateway.",
+    );
   }
 
   const response = await fetch(endpoint, {
@@ -47,11 +119,7 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
   }
 
   const payload = (await response.json()) as { data?: { embedding: number[] }[] };
-  const vectors = payload.data?.map((d) => l2Normalize(d.embedding)) ?? [];
-  if (vectors.length !== texts.length) {
-    throw new Error("Embedding response did not match the number of inputs.");
-  }
-  return vectors;
+  return checkedVectors(payload.data?.map(({ embedding }) => embedding) ?? [], texts.length);
 }
 
 /**
