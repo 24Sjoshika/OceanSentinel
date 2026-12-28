@@ -121,7 +121,7 @@ function IncidentsPage() {
               <tr>
                 <th className="px-4 py-3">Incident</th>
                 <th className="px-4 py-3">Hazard type</th>
-                <th className="px-4 py-3">Grouped sources</th>
+                <th className="px-4 py-3">Total sources</th>
                 <th className="px-4 py-3">First reported</th>
                 <th className="px-4 py-3">Latest</th>
                 <th className="px-4 py-3">Severity</th>
@@ -174,20 +174,22 @@ function IncidentsPage() {
 
 function Sources({ incident }: { incident: Incident }) {
   const socialCount = incident.evidence?.social_media_posts?.length ?? 0;
+  const total = incident.report_count + socialCount;
   return (
     <>
-      <span className="block whitespace-nowrap">
-        {incident.report_count} citizen {incident.report_count === 1 ? "report" : "reports"}
-      </span>
+      <span className="block font-semibold tabular-nums">{total}</span>
       {socialCount > 0 && (
-        <Link
-          to="/incidents/$id"
-          params={{ id: String(incident.id) }}
-          hash="social-media-evidence"
-          className="block whitespace-nowrap text-primary hover:underline"
-        >
-          + {socialCount} Bluesky {socialCount === 1 ? "post" : "posts"}
-        </Link>
+        <span className="mt-0.5 block whitespace-nowrap text-xs text-muted-foreground">
+          {incident.report_count} citizen ·{" "}
+          <Link
+            to="/incidents/$id"
+            params={{ id: String(incident.id) }}
+            hash="social-media-evidence"
+            className="text-primary hover:underline"
+          >
+            {socialCount} Bluesky
+          </Link>
+        </span>
       )}
     </>
   );
