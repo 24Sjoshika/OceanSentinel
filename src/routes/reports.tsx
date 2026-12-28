@@ -11,6 +11,7 @@ import {
   type Report,
 } from "@/lib/reports";
 import { ReportImage } from "@/components/ReportImage";
+import { incidentsQuery, type SocialMediaEvidence } from "@/lib/incidents";
 
 export const Route = createFileRoute("/reports")({
   head: () => ({
@@ -18,33 +19,81 @@ export const Route = createFileRoute("/reports")({
       { title: "Reports Dashboard | OceanSentinel" },
       {
         name: "description",
-        content:
-          "Browse every submitted ocean-hazard report with language, status, date and location filters.",
+        content: "Browse submitted ocean-hazard reports and matched Bluesky posts.",
       },
       { property: "og:title", content: "Reports Dashboard | OceanSentinel" },
       {
         property: "og:description",
-        content: "Every submitted ocean-hazard report, filterable by language, status and date.",
+        content:
+          "Ocean-hazard reports and matched Bluesky posts, filterable by language, status and date.",
       },
     ],
   }),
   component: ReportsPage,
 });
 
+type ReportEntry = {
+  date: string;
+  languages: string[];
+  status: string;
+} & (
+  | { source: "citizen"; report: Report }
+  | { source: "bluesky"; post: SocialMediaEvidence; incidentIds: number[] }
+);
+
 function ReportsPage() {
-  const { data, isLoading, isError, error } = useQuery(reportsQuery);
+  const reports = useQuery(reportsQuery);
+  const incidents = useQuery(incidentsQuery);
   const [language, setLanguage] = useState("all");
   const [status, setStatus] = useState("all");
   const [date, setDate] = useState("");
 
+  const entries = useMemo(() => {
+    const citizenEntries: ReportEntry[] = (reports.data ?? []).map((report) => ({
+      source: "citizen",
+      report,
+      date: report.reported_at,
+      languages: [report.language],
+      status: report.status,
+    }));
+    const blueskyEntries = new Map<string, Extract<ReportEntry, { source: "bluesky" }>>();
+    for (const incident of incidents.data ?? []) {
+      for (const post of incident.evidence?.social_media_posts ?? []) {
+        const entry = blueskyEntries.get(post.uri);
+        if (entry) {
+          if (!entry.incidentIds.includes(incident.id)) entry.incidentIds.push(incident.id);
+        } else {
+          blueskyEntries.set(post.uri, {
+            source: "bluesky",
+            post,
+            incidentIds: [incident.id],
+            date: post.created_at,
+            languages: post.languages ?? [],
+            status: "unverified",
+          });
+        }
+      }
+    }
+    return [...citizenEntries, ...blueskyEntries.values()].sort(
+      (a, b) => Date.parse(b.date) - Date.parse(a.date),
+    );
+  }, [reports.data, incidents.data]);
+
   const filtered = useMemo(() => {
-    return (data ?? []).filter((r) => {
-      if (language !== "all" && r.language !== language) return false;
-      if (status !== "all" && r.status !== status) return false;
-      if (date && !r.reported_at.startsWith(date)) return false;
+    return entries.filter((entry) => {
+      if (
+        language !== "all" &&
+        !entry.languages.some((code) => code.toLowerCase().split("-")[0] === language)
+      )
+        return false;
+      if (status !== "all" && entry.status !== status) return false;
+      if (date && !entry.date.startsWith(date)) return false;
       return true;
     });
-  }, [data, language, status, date]);
+  }, [entries, language, status, date]);
+  const citizenCount = filtered.filter((entry) => entry.source === "citizen").length;
+  const blueskyCount = filtered.length - citizenCount;
+  const isLoading = reports.isLoading || incidents.isLoading;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
@@ -52,7 +101,9 @@ function ReportsPage() {
         <div>
           <h1 className="text-3xl font-bold">Reports dashboard</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {data ? `${filtered.length} of ${data.length} reports shown` : "Loading reports…"}
+            {isLoading
+              ? "Loading reports and Bluesky posts…"
+              : `${filtered.length} of ${entries.length} entries shown · ${citizenCount} citizen reports · ${blueskyCount} Bluesky posts`}
           </p>
         </div>
 
@@ -82,6 +133,7 @@ function ReportsPage() {
                 {s}
               </option>
             ))}
+            <option value="unverified">Unverified Bluesky posts</option>
           </select>
           <input
             type="date"
@@ -99,22 +151,32 @@ function ReportsPage() {
         </div>
       )}
 
-      {isError && (
+      {reports.isError && (
         <div className="panel mt-8 p-6 text-sm text-destructive">
-          Could not load reports: {(error as Error).message}
+          Could not load citizen reports: {reports.error.message}
         </div>
       )}
 
-      {data && filtered.length === 0 && (
+      {incidents.isError && (
+        <div className="panel mt-8 p-6 text-sm text-destructive">
+          Could not load matched Bluesky posts: {incidents.error.message}
+        </div>
+      )}
+
+      {!isLoading && !reports.isError && !incidents.isError && filtered.length === 0 && (
         <div className="panel mt-8 flex items-center gap-3 p-6 text-sm text-muted-foreground">
           <Inbox className="size-5" /> No reports match these filters yet.
         </div>
       )}
 
       <div className="mt-8 grid gap-4 md:grid-cols-2">
-        {filtered.map((report) => (
-          <ReportCard key={report.id} report={report} />
-        ))}
+        {filtered.map((entry) =>
+          entry.source === "citizen" ? (
+            <ReportCard key={`report-${entry.report.id}`} report={entry.report} />
+          ) : (
+            <BlueskyCard key={entry.post.uri} post={entry.post} incidentIds={entry.incidentIds} />
+          ),
+        )}
       </div>
     </div>
   );
@@ -172,6 +234,46 @@ function ReportCard({ report }: { report: Report }) {
             </dd>
           </div>
         </dl>
+      </div>
+    </article>
+  );
+}
+
+function BlueskyCard({ post, incidentIds }: { post: SocialMediaEvidence; incidentIds: number[] }) {
+  return (
+    <article className="panel p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-display text-sm font-semibold">Bluesky post</h2>
+        <StatusBadge status="unverified" />
+      </div>
+      <p className="mt-1 break-words text-xs text-muted-foreground">
+        {post.author} · @{post.handle}
+      </p>
+      <p className="mt-2 whitespace-pre-wrap break-words text-sm text-foreground/90">{post.text}</p>
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <time dateTime={post.created_at}>{new Date(post.created_at).toLocaleString()}</time>
+        <a
+          href={post.url}
+          target="_blank"
+          rel="noreferrer"
+          className="text-primary hover:underline"
+        >
+          View original post
+        </a>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
+        <span>Matched incidents:</span>
+        {incidentIds.map((id) => (
+          <Link
+            key={id}
+            to="/incidents/$id"
+            params={{ id: String(id) }}
+            hash="social-media-evidence"
+            className="text-primary hover:underline"
+          >
+            INC-{id}
+          </Link>
+        ))}
       </div>
     </article>
   );
