@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Loader2, Minus } from "lucide-react";
+import { Check, ExternalLink, Loader2, Minus } from "lucide-react";
 import { incidentDetailQuery, percent } from "@/lib/incidents";
 import { hazardLabel, FUSION, EMBEDDING } from "@/lib/fusion-config";
 import { formatCoords, languageLabel } from "@/lib/reports";
@@ -73,6 +73,7 @@ function IncidentDetail() {
 
   const evidence = incident.evidence ?? {};
   const checklist = evidence.checklist ?? [];
+  const socialPosts = evidence.social_media_posts ?? [];
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
@@ -209,6 +210,72 @@ function IncidentDetail() {
             </article>
           ))}
         </div>
+      </section>
+
+      <section className="mt-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-lg font-semibold">
+            Social Media Evidence ({socialPosts.length})
+          </h2>
+          <span className="text-xs text-muted-foreground">
+            Supporting evidence only · not independently verified
+          </span>
+        </div>
+
+        {socialPosts.length === 0 ? (
+          <div className="panel mt-4 p-5 text-sm text-muted-foreground">
+            No matching Bluesky posts are attached to this incident. Run analysis again to refresh
+            social-media evidence, or check other incidents.
+          </div>
+        ) : (
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {socialPosts.map((post) => (
+              <article key={post.uri} className="panel flex flex-col gap-3 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">{post.author}</p>
+                    <p className="text-xs text-muted-foreground">@{post.handle}</p>
+                  </div>
+                  <span className="rounded-full border border-border px-2 py-1 text-xs">
+                    Unverified
+                  </span>
+                </div>
+
+                <p className="break-words text-sm">{post.text}</p>
+
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span>Semantic similarity: {(post.semantic_similarity * 100).toFixed(1)}%</span>
+                  <span>{new Date(post.created_at).toLocaleString()}</span>
+                </div>
+
+                <div className="space-y-1 border-t border-border pt-3">
+                  <p className="text-sm text-muted-foreground">
+                    <span className="font-medium text-foreground">Time difference:</span>{" "}
+                    {typeof post.time_difference_minutes === "number"
+                      ? formatMinutes(post.time_difference_minutes)
+                      : "Not available — rerun analysis"}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    <span className="font-medium text-foreground">Location verification:</span>{" "}
+                    {post.location_status === "unavailable"
+                      ? "Unavailable — the post has no verified coordinates"
+                      : "Not verified"}
+                  </p>
+                </div>
+
+                <a
+                  href={post.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                >
+                  View original Bluesky post
+                  <ExternalLink className="size-3.5" />
+                </a>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

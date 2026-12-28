@@ -69,3 +69,9 @@ export const getIncidentDetail = createServerFn({ method: "GET" })
     if (reportsResult.error) throw new Error(reportsResult.error.message);
     return { incident: incidentResult.data, reports: reportsResult.data ?? [] };
   });
+
+/** Reads public hazard posts without writing to the database. */
+export const fetchBlueskyPosts = createServerFn({ method: "GET" }).handler(async () => {
+  const { fetchBlueskyHazardPosts } = await import("@/lib/services/bluesky.server");
+  return fetchBlueskyHazardPosts();
+});

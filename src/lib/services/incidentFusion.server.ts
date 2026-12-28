@@ -18,8 +18,9 @@
  * every time, so the grouping always matches the current data and thresholds.
  */
 
-import { FUSION } from "@/lib/fusion-config";
+import { FUSION, SOCIAL_MATCH } from "@/lib/fusion-config";
 import { relatedness } from "./similarity";
+import { loadSocialMediaEvidence, matchSocialPosts } from "./social-evidence.server";
 import {
   confidenceFor,
   formatMinutes,
@@ -82,7 +83,7 @@ export async function runFusion() {
 
   const rows = (data ?? []) as unknown as Row[];
   if (rows.length === 0)
-    return { reportsAnalysed: 0, embeddingsCreated: 0, incidents: 0 };
+    return { reportsAnalysed: 0, embeddingsCreated: 0, incidents: 0, socialPostsAnalysed: 0, socialPostsMatched: 0, socialFeedAvailable: null };
 
   // Replace vectors from prior embedding formats before comparing reports.
   const modelId = embeddingModelId();
@@ -129,6 +130,8 @@ export async function runFusion() {
       },
     ];
   });
+
+  const social = await loadSocialMediaEvidence();
 
   // --- Steps 3–6: pairwise comparison + union-find ---------------------------
   const parent = new Map<number, number>(reports.map((r) => [r.id, r.id]));
@@ -198,6 +201,7 @@ export async function runFusion() {
   }
 
   let created = 0;
+  let socialPostsMatched = 0;
   for (const members of clusters.values()) {
     const times = members.map((m) => new Date(m.reportedAt).getTime());
     const first = new Date(Math.min(...times)).toISOString();
@@ -264,6 +268,9 @@ export async function runFusion() {
             ? ` The group spans ${languages.length} languages (${languages.join(", ")}), matched by multilingual embeddings.`
             : "");
 
+    const socialEvidence = matchSocialPosts(social.posts, social.embeddings, members);
+    socialPostsMatched += socialEvidence.length;
+
     const { data: inserted, error: insertError } = await supabaseAdmin
       .from("incidents")
       .insert({
@@ -295,6 +302,12 @@ export async function runFusion() {
             weights: FUSION.weights,
           },
           embedding_model: modelId,
+          social_match_thresholds: {
+            min_raw_cosine: FUSION.minRawCosine,
+            max_time_gap_minutes: SOCIAL_MATCH.maxTimeGapMinutes,
+            location_status: "unavailable",
+          },
+          social_media_posts: socialEvidence,
         },
       } as never)
       .select("id")
@@ -317,5 +330,8 @@ export async function runFusion() {
     reportsAnalysed: reports.length,
     embeddingsCreated: freshVectors.size,
     incidents: created,
+    socialPostsAnalysed: social.posts.length,
+    socialPostsMatched,
+    socialFeedAvailable: social.available,
   };
 }

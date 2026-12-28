@@ -39,6 +39,11 @@ export const FUSION = {
   linkThreshold: 0.7,
 } as const;
 
+/** Social evidence uses time and meaning. The feed has no verified coordinates. */
+export const SOCIAL_MATCH = {
+  maxTimeGapMinutes: 360,
+} as const;
+
 export const CONFIDENCE = {
   weights: { semantic: 0.3, location: 0.25, time: 0.2, volume: 0.25 },
   /** Report count at which the "multiple independent reports" factor saturates. */

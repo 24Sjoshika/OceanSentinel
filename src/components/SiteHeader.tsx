@@ -8,7 +8,7 @@ const NAV = [
   { to: "/map", label: "Incident Map" },
   { to: "/incidents", label: "Incidents" },
   { to: "/reports", label: "Reports" },
-
+  { to: "/social-media", label: "Social Media" },
   { to: "/about", label: "About" },
 ] as const;
 
@@ -30,7 +30,7 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-1 lg:flex">
           {NAV.map((item) => (
             <Link
               key={item.to}
@@ -48,14 +48,14 @@ export function SiteHeader() {
           type="button"
           aria-label="Toggle navigation"
           onClick={() => setOpen((v) => !v)}
-          className="rounded-md border border-border p-2 md:hidden"
+          className="rounded-md border border-border p-2 lg:hidden"
         >
           <Menu className="size-4" />
         </button>
       </div>
 
       {open && (
-        <nav className="border-t border-border/70 px-4 pb-3 md:hidden">
+        <nav className="border-t border-border/70 px-4 pb-3 lg:hidden">
           {NAV.map((item) => (
             <Link
               key={item.to}

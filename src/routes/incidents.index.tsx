@@ -41,6 +41,11 @@ function IncidentsPage() {
       toast.success(
         `Analysis complete — ${result.reportsAnalysed} reports, ${result.embeddingsCreated} new embeddings, ${result.incidents} incidents.`,
       );
+      if (result.socialFeedAvailable === false) {
+        toast.info("Bluesky evidence was unavailable. Citizen-report analysis completed.");
+      } else if (result.socialFeedAvailable) {
+        toast.info(`Bluesky: ${result.socialPostsAnalysed} posts analysed, ${result.socialPostsMatched} evidence matches.`);
+      }
       void queryClient.invalidateQueries({ queryKey: ["incidents"] });
       void queryClient.invalidateQueries({ queryKey: ["reports"] });
     },

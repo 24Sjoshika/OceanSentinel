@@ -17,6 +17,7 @@ Open [localhost:8080](http://localhost:8080). Run `npm run build` to build for p
 
 - **Report Hazard** accepts a description, language, coordinates and an optional JPG or PNG up to 5 MB. Photos are stored in a private bucket and viewed through expiring links.
 - **Incidents → Run analysis** embeds new descriptions and groups reports by meaning, distance and time. It saves severity, confidence and explanatory evidence. The detail page shows report growth and associated reports.
+- **Social Media** searches public Bluesky posts, with refresh, keyword filters and links to the original posts. Incident analysis can attach recent Bluesky posts that match a report by meaning and time as unverified evidence. It keeps them separate from report counts, severity and confidence.
 - **Classify photo** runs the CNN in the browser for both selected and stored photos. The preview leaves the report data as entered and can return **Uncertain**.
 
 ## Code layout
